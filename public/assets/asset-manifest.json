@@ -256,11 +256,11 @@
       "sources": [
         "/assets/css/admin.css"
       ],
-      "sourceSha256": "5ce162bd355bb6ebe8427b23412852c7518c6602999392feac600d2e2becc9cd",
-      "sha256": "de4cf051bb06c0fb12ac2bbef99ec2833d95406e67668eb4613ff02eadb4be17",
-      "raw": 280508,
-      "gzip": 47637,
-      "brotli": 38615
+      "sourceSha256": "2c93f887430cfd03cd00f4a399a9cbf930533cc24941c193ff1f23c9fe6b22cc",
+      "sha256": "669f3dcef1bd08e97d1d3cd787c422addc9514d112bbc43f3511267d8f9b4921",
+      "raw": 280993,
+      "gzip": 47707,
+      "brotli": 38676
     },
     "/assets/admin/admin-shell.min.css": {
       "sources": [
