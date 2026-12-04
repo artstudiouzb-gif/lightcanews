@@ -6,7 +6,8 @@ use App\Models\Language;
 
 $pageTitle = 'Новости';
 $activeNav = 'news';
-$createLang = ($filters['lang'] ?? 'all') !== 'all' ? '?lang=' . rawurlencode((string) $filters['lang']) : '';
+$createFilter = isset($filters['lang']) ? (string) $filters['lang'] : 'all';
+$createLang = $createFilter !== 'all' ? '?lang=' . rawurlencode($createFilter) : '';
 $pageActions = '<a href="/admin/news/create' . htmlspecialchars($createLang, ENT_QUOTES) . '" class="btn btn--primary">' . AdminUi::icon('plus') . 'Добавить новость</a>';
 require __DIR__ . '/../layout/header.php';
 
