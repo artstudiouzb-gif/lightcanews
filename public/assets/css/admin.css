@@ -8236,6 +8236,27 @@ body.auth-page label,
 .multilang-translation-list > div > :first-child { min-width: 0; flex: 1 1 auto; }
 .multilang-translation-list > div > :last-child { flex: 0 0 auto; }
 
+/* Новая запись: язык выбирается в той же карточке, а не отдельным полем
+   ниже — прежде панель показывала язык по умолчанию без выбора, и редактор
+   не находил, где его сменить. Выбранная строка — тем же акцентом, что
+   строка текущего языка у сохранённой записи. */
+.multilang-choose { border: 0; margin: 0; padding: 0; min-width: 0; }
+.multilang-choose > legend { padding: 0; margin-bottom: 8px; }
+.multilang-choose__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--admin-border, #e2e8f0);
+    border-radius: 3px;
+    cursor: pointer;
+}
+.multilang-choose__item:has(input:checked) {
+    border-color: var(--admin-accent);
+    background: color-mix(in srgb, var(--admin-accent) 8%, transparent);
+}
+.multilang-choose__item input { margin: 0; accent-color: var(--admin-accent); }
+
 /* Спрайт иконок вставляется сразу после <body>. Правило есть в frontend.css,
    но админка его не грузит — и строчный <svg> создавал строку высотой в
    line-height, из-за чего верхняя панель стояла на 26px ниже края экрана и

@@ -490,7 +490,12 @@ final class TranslationGroupHelper
         self::ensureSchema();
 
         $recordId = (int) ($currentRecord['id'] ?? 0);
-        $currentLang = (string) ($currentRecord['lang'] ?? Language::defaultCode());
+        $currentLang = (string) ($currentRecord['lang'] ?? '');
+        if ($currentLang === '' || !Language::isActive($currentLang)) {
+            // Новая запись: язык из адреса (?lang= — фильтр списка), иначе основной.
+            $queryLang = (string) ($_GET['lang'] ?? '');
+            $currentLang = Language::isActive($queryLang) ? $queryLang : Language::defaultCode();
+        }
         $translations = $recordId > 0 ? self::getTranslations($module, $recordId) : [];
         $languages = Language::active();
         $defaultCode = Language::defaultCode();
@@ -506,7 +511,9 @@ final class TranslationGroupHelper
         ob_start();
         ?>
         <div class="form-card multilang-group-card u-inline-c18e1e5580">
+            <?php if ($recordId > 0): ?>
             <input type="hidden" name="lang" value="<?= htmlspecialchars($currentLang, ENT_QUOTES) ?>">
+            <?php endif; ?>
             <div class="u-inline-342ce139a0">
                 <h3 class="u-inline-7defd547d2">
                     <?= Icon::render('world', 19, 'u-inline-aa5e5b184d') ?>
@@ -514,6 +521,24 @@ final class TranslationGroupHelper
                 </h3>
             </div>
 
+            <?php if ($recordId === 0): ?>
+            <!-- Новая запись: язык выбирается здесь. Прежде панель показывала
+                 язык по умолчанию без выбора, и запись всегда получала его. -->
+            <fieldset class="multilang-translation-list multilang-choose u-inline-f67b86e0fb">
+                <legend class="u-inline-7c3cfec592">На каком языке пишете</legend>
+                <?php foreach ($languages as $lang): ?>
+                    <?php $code = (string) $lang['code']; ?>
+                    <label class="multilang-choose__item">
+                        <input type="radio" name="lang" value="<?= htmlspecialchars($code, ENT_QUOTES) ?>"<?= $code === $currentLang ? ' checked' : '' ?>>
+                        <span><?= htmlspecialchars((string) $lang['name'], ENT_QUOTES) ?></span>
+                        <?php if ($code === $defaultCode): ?>
+                            <span class="u-inline-71577fef0b">(основной)</span>
+                        <?php endif; ?>
+                    </label>
+                <?php endforeach; ?>
+                <span class="form-hint">Переводы на другие языки создаются после сохранения.</span>
+            </fieldset>
+            <?php else: ?>
             <!-- Верхняя выделенная плашка с текущим редактируемым языком -->
             <div class="multilang-editing">
                 <div class="u-inline-e3f61041ef">
@@ -580,6 +605,7 @@ final class TranslationGroupHelper
                     <?php endif; ?>
                 <?php endforeach; ?>
             </div>
+            <?php endif; ?>
         </div>
         <?php
         return (string) ob_get_clean();
