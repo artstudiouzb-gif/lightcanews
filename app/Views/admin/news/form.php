@@ -627,17 +627,25 @@ $existingPoll = !empty($news['id']) ? \App\Models\NewsPoll::findByNews((int) $ne
                         <label class="u-inline-0b87e9e0af" for="published_at">Дата публикации</label>
                         <input type="datetime-local" id="published_at" name="published_at" value="<?= htmlspecialchars($publishedAtValue, ENT_QUOTES) ?>">
                     </div>
-                    <?php if ($isEdit): ?>
+                    <?php
+                    // Язык записи выбирается и при создании: без поля новость
+                    // всегда получала язык сайта по умолчанию. Предвыбор — язык
+                    // из адреса (?lang= — фильтр списка), затем основной.
+                    $recCurrent = (string) ($news['lang'] ?? '');
+                    if ($recCurrent === '' || !\App\Models\Language::isActive($recCurrent)) {
+                        $recQuery = (string) ($_GET['lang'] ?? '');
+                        $recCurrent = \App\Models\Language::isActive($recQuery) ? $recQuery : \App\Models\Language::defaultCode();
+                    }
+                    ?>
                     <div class="form-field">
                         <label class="u-inline-0b87e9e0af" for="record_lang">Язык новости</label>
-                        <select id="record_lang" name="record_lang">
+                        <select id="record_lang" name="<?= $isEdit ? 'record_lang' : 'lang' ?>">
                             <?php foreach (\App\Models\Language::active() as $recLang): ?>
-                                <option value="<?= htmlspecialchars((string) $recLang['code'], ENT_QUOTES) ?>"<?= (string) $recLang['code'] === (string) ($news['lang'] ?? \App\Models\Language::defaultCode()) ? ' selected' : '' ?>><?= htmlspecialchars((string) $recLang['name'], ENT_QUOTES) ?></option>
+                                <option value="<?= htmlspecialchars((string) $recLang['code'], ENT_QUOTES) ?>"<?= (string) $recLang['code'] === $recCurrent ? ' selected' : '' ?>><?= htmlspecialchars((string) $recLang['name'], ENT_QUOTES) ?></option>
                             <?php endforeach; ?>
                         </select>
-                        <span class="form-hint">Язык самой записи, а не перевода. Меняйте, если новость пришла не на том языке.</span>
+                        <span class="form-hint"><?= $isEdit ? 'Язык самой записи, а не перевода. Меняйте, если новость пришла не на том языке.' : 'На каком языке написана новость: от него зависят адрес и лента, где она появится.' ?></span>
                     </div>
-                    <?php endif; ?>
                     <div class="form-field">
                         <label class="u-inline-0b87e9e0af" for="layout_type">Тип макета статьи</label>
                         <select id="layout_type" name="layout_type">
