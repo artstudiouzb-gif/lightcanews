@@ -87,7 +87,7 @@ test('Карта сайта: каждая версия своим <url>, без 
     assert_true(in_array('https://example.uz/kontakty', $locs, true));
     assert_true(in_array('https://example.uz/albums/sm-album', $locs, true));
     assert_false(in_array('https://example.uz/uz/albums/sm-album', $locs, true), 'без перевода альбома узбекской версии нет');
-    assert_true(in_array('https://example.uz/catalog/documenty/sm-doc', $locs, true));
+    assert_true(in_array('https://example.uz/catalog/research/sm-doc', $locs, true));
 
     assert_contains('<lastmod>2026-09-05T08:00:00+05:00</lastmod>', $xml, 'lastmod — последняя правка, а не дата публикации');
     assert_contains('<image:loc>https://example.uz/uploads/public/cover.jpg</image:loc>', $xml);

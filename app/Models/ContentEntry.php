@@ -97,6 +97,7 @@ final class ContentEntry
      * Поиск — по заголовку и JSON-значениям полей (data). Сортировка:
      * new (новые), old (старые), title (по алфавиту).
      *
+     * @param array<string, string> $match поле => значение (на языке страницы)
      * @return array<int, array<string, mixed>>
      */
     public static function forTypePublic(
@@ -105,11 +106,12 @@ final class ContentEntry
         string $sort = 'new',
         int $limit = 12,
         int $offset = 0,
-        ?string $lang = null
+        ?string $lang = null,
+        array $match = []
     ): array
     {
         $lang = $lang ?? Language::defaultCode();
-        [$join, $where, $params, $titleExpression] = self::publicWhere($typeId, $q, $lang);
+        [$join, $where, $params, $titleExpression] = self::publicWhere($typeId, $q, $lang, $match);
         $order = match ($sort) {
             'old' => 'ce.created_at ASC',
             'title' => "{$titleExpression} ASC",
@@ -138,10 +140,11 @@ final class ContentEntry
         );
     }
 
-    public static function countTypePublic(int $typeId, string $q = '', ?string $lang = null): int
+    /** @param array<string, string> $match поле => значение (на языке страницы) */
+    public static function countTypePublic(int $typeId, string $q = '', ?string $lang = null, array $match = []): int
     {
         $lang = $lang ?? Language::defaultCode();
-        [$join, $where, $params] = self::publicWhere($typeId, $q, $lang);
+        [$join, $where, $params] = self::publicWhere($typeId, $q, $lang, $match);
         $stmt = Database::pdo()->prepare(
             "SELECT COUNT(*) FROM content_entries ce
              INNER JOIN content_types ct ON ct.id = ce.type_id
@@ -154,9 +157,60 @@ final class ContentEntry
     }
 
     /**
+     * Значения поля у опубликованных записей раздела — на языке страницы,
+     * самые частые первыми. Из них строится фильтр списка («Тип материала»):
+     * предлагать значение, под которым нет ни одной записи, незачем.
+     *
+     * @return list<string>
+     */
+    public static function publicFieldValues(int $typeId, string $field, ?string $lang = null, int $limit = 12): array
+    {
+        if (preg_match('/^[a-z][a-z0-9_]{0,59}$/', $field) !== 1) {
+            return [];
+        }
+        $lang = $lang ?? Language::defaultCode();
+        [$join, $where, $params] = self::publicWhere($typeId, '', $lang);
+        $expr = self::fieldExpression($field, $lang);
+        $stmt = Database::pdo()->prepare(
+            "SELECT TRIM({$expr}) AS v, COUNT(*) AS c FROM content_entries ce
+             INNER JOIN content_types ct ON ct.id = ce.type_id
+             {$join}
+             WHERE {$where}
+             GROUP BY v ORDER BY c DESC, v ASC LIMIT " . max(1, $limit)
+        );
+        $stmt->execute($params);
+        $out = [];
+        foreach (Database::rows($stmt) as $row) {
+            $value = (string) ($row['v'] ?? '');
+            if ($value !== '') {
+                $out[] = $value;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Значение поля записи в SQL: перевод, если он задан, иначе основной язык.
+     * Имя поля проверено вызывающим (`[a-z0-9_]`), в путь JSON оно идёт как есть.
+     */
+    private static function fieldExpression(string $field, string $lang): string
+    {
+        $path = "'$.\"" . $field . "\"'";
+        $base = "CASE WHEN JSON_VALID(ce.data) THEN JSON_UNQUOTE(JSON_EXTRACT(ce.data, {$path})) END";
+        if ($lang === Language::defaultCode()) {
+            return "COALESCE({$base}, '')";
+        }
+        $translated = "CASE WHEN ct.has_translations = 1 AND JSON_VALID(cet.data) THEN JSON_UNQUOTE(JSON_EXTRACT(cet.data, {$path})) END";
+
+        return "COALESCE(NULLIF(TRIM({$translated}), ''), {$base}, '')";
+    }
+
+    /**
+     * @param array<string, string> $match
      * @return array{0:string,1:string,2:array<string,string>,3:string}
      */
-    private static function publicWhere(int $typeId, string $q, string $lang): array
+    private static function publicWhere(int $typeId, string $q, string $lang, array $match = []): array
     {
         $default = Language::defaultCode();
         $join = '';
@@ -198,6 +252,16 @@ final class ContentEntry
             }
             $params[':q1'] = $like;
             $params[':q2'] = $like;
+        }
+
+        $i = 0;
+        foreach ($match as $field => $value) {
+            if (preg_match('/^[a-z][a-z0-9_]{0,59}$/', (string) $field) !== 1 || trim($value) === '') {
+                continue;
+            }
+            $where .= ' AND TRIM(' . self::fieldExpression((string) $field, $lang) . ") = :m{$i}";
+            $params[":m{$i}"] = trim($value);
+            $i++;
         }
 
         return [$join, $where, $params, $titleExpression];

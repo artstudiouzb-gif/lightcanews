@@ -697,6 +697,76 @@ test('Портал: календарь — многодневное в кажд�
     assert_not_contains('public.min.css', $html);
 });
 
+function portal_research_type(): array
+{
+    $f = static fn (string $n, string $l, string $t = 'text'): array => ['name' => $n, 'label' => $l, 'field_type' => $t];
+
+    return [
+        'type' => ['id' => 2, 'slug' => 'research', 'name' => 'Исследования и аналитика', 'description' => '', 'root_url' => 0],
+        'fields' => [
+            $f('authors', 'Авторы'), $f('affiliation', 'Организация'), $f('category', 'Тип материала'),
+            $f('doc_date', 'Дата публикации', 'date'), $f('journal', 'Издание'), $f('doc_number', 'Выходные данные'),
+            $f('doi', 'DOI'), $f('keywords', 'Ключевые слова'), $f('summary', 'Аннотация', 'textarea'),
+            $f('content', 'Текст', 'textarea'), $f('file', 'Полный текст (PDF)', 'file'),
+        ],
+    ];
+}
+
+function portal_research_data(): array
+{
+    return [
+        'authors' => 'Каримов А. Р.; Юсупова Д. Ш.', 'affiliation' => 'ТИТЛП', 'category' => 'Научная статья',
+        'doc_date' => '2026-10-14', 'journal' => 'Вестник лёгкой промышленности', 'doc_number' => 'Т. 4, № 3. С. 12–27',
+        'doi' => 'https://doi.org/10.5281/zenodo.1000001', 'keywords' => 'хлопок, кластер; экспорт',
+        'summary' => 'Сравнение производительности кластеров.', 'file' => '/uploads/public/klastery.pdf',
+    ];
+}
+
+test('Портал: исследования — тип, авторы и PDF на карточке, фильтр по типу материала', function (): void {
+    $_SERVER['REQUEST_URI'] = '/catalog/research';
+    $_GET = [];
+    $entry = ['id' => 1, 'slug' => 'klastery', 'title' => 'Хлопковые кластеры', 'created_at' => '2026-10-15 10:00:00', 'data' => portal_research_data()];
+    $html = render_view('app/Views/portal/catalog.php', portal_research_type() + [
+        'entries' => [$entry], 'q' => '', 'sort' => 'new', 'page' => 1, 'pages' => 2, 'total' => 13, 'hasDeadline' => false,
+        'kinds' => ['Научная статья', 'Аналитика'], 'kind' => 'Аналитика',
+    ]);
+    assert_contains('<span class="pt-catcard__kind">Научная статья</span>', $html);
+    assert_contains('<p class="pt-catcard__authors">Каримов А. Р., Юсупова Д. Ш.</p>', $html);
+    assert_contains('class="pt-catcard__pdf"', $html);
+    assert_contains('<dt>Издание</dt>', $html);
+    assert_not_contains('<dt>DOI</dt>', $html, 'DOI и ключевые слова — на странице статьи, не в карточке');
+    assert_contains('aria-current="page" href="/catalog/research?category=%D0%90%D0%BD%D0%B0%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0"', $html, 'выбранный тип подсвечен');
+    assert_contains('href="/catalog/research?category=%D0%90%D0%BD%D0%B0%D0%BB%D0%B8%D1%82%D0%B8%D0%BA%D0%B0&amp;page=2"', $html, 'полоса страниц помнит фильтр');
+    assert_contains('<input type="hidden" name="category" value="Аналитика">', $html, 'поиск — внутри выбранного типа');
+
+    $html = render_view('app/Views/portal/catalog.php', portal_research_type() + [
+        'entries' => [$entry], 'q' => '', 'sort' => 'new', 'page' => 1, 'pages' => 1, 'total' => 1, 'hasDeadline' => false,
+        'kinds' => ['Научная статья'], 'kind' => '',
+    ]);
+    assert_not_contains('pt-cat__kinds', $html, 'фильтр из одного значения не выводится');
+});
+
+test('Портал: статья исследования — авторы, ключевые слова, цитата, DOI и Google Scholar', function (): void {
+    $_SERVER['REQUEST_URI'] = '/catalog/research/klastery';
+    $html = render_view('app/Views/portal/catalog_entry.php', portal_research_type() + [
+        'entry' => ['id' => 1, 'slug' => 'klastery', 'title' => 'Хлопковые кластеры', 'created_at' => '2026-10-15 10:00:00', 'data' => portal_research_data()],
+    ]);
+    assert_contains('<p class="pt-entry__authors">Каримов А. Р., Юсупова Д. Ш. <span>ТИТЛП</span></p>', $html);
+    assert_contains('<li>хлопок</li><li>кластер</li><li>экспорт</li>', $html);
+    assert_contains('Каримов А. Р., Юсупова Д. Ш. Хлопковые кластеры // Вестник лёгкой промышленности. — 2026. — Т. 4, № 3. С. 12–27. — DOI: 10.5281/zenodo.1000001.', $html);
+    assert_contains('<a href="https://doi.org/10.5281/zenodo.1000001" target="_blank" rel="noopener">10.5281/zenodo.1000001</a>', $html);
+    assert_contains('О публикации', $html);
+    assert_contains('<dt>Издание</dt><dd>Вестник лёгкой промышленности</dd>', $html);
+    assert_not_contains('<dt>Авторы</dt>', $html);
+    assert_same(2, substr_count($html, '<meta name="citation_author"'));
+    assert_contains('<meta name="citation_publication_date" content="2026/10/14">', $html);
+    assert_contains('<meta name="citation_doi" content="10.5281/zenodo.1000001">', $html);
+    assert_contains('<meta name="citation_pdf_url" content="' . \App\Core\AppUrl::base() . '/uploads/public/klastery.pdf">', $html, 'PDF для Scholar — абсолютным адресом');
+    assert_contains('"@type":"ScholarlyArticle"', $html);
+    assert_contains('<meta name="description" content="Сравнение производительности кластеров.">', $html, 'описание — из аннотации');
+    assert_contains('Полный текст (PDF)', $html);
+});
+
 test('Портал: «Размер иконки» пункта меню доходит до шапки (БД)', function (): void {
     ensure_test_db();
     \App\Models\MenuItem::create([

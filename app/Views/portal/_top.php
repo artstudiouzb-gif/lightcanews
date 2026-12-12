@@ -11,6 +11,7 @@
  * @var string $metaDescription
  * @var string|null $ogImage
  * @var string|null $ogType
+ * @var string|null $headExtra готовая служебная разметка <head> от вьюхи (метатеги Scholar, JSON-LD)
  * @var string|null $publishedAt
  * @var string|null $modifiedAt
  * @var string|null $portalNav активный пункт рубрик (адрес)
@@ -178,6 +179,7 @@ $a11ySettings = \App\Core\A11ySettings::fromCookie($_COOKIE[\App\Core\A11ySettin
 <link rel="alternate" type="application/rss+xml" title="<?= htmlspecialchars($siteName . ' — ' . t('Новости'), ENT_QUOTES) ?>" href="<?= htmlspecialchars(Locale::url('news/rss.xml', $currentLang), ENT_QUOTES) ?>">
 <?= \App\Core\OpenGraphHelper::render($appUrl, $metaTitle !== '' ? $metaTitle : $siteName, $metaDescription, $canonicalUrl, $currentLang, $ogImageRaw, (string) ($ogType ?? 'website'), $publishedAt ?? null, $modifiedAt ?? null, $ogAlternate) ?>
 <?= \App\Core\SeoHelper::organizationSchema($appUrl) ?>
+<?= $headExtra ?? '' ?>
 <?php if (Locale::path() === '' || Locale::path() === '/'): ?>
 <?= \App\Core\SeoHelper::websiteSchema($appUrl, $siteName) ?>
 <?php endif; ?>
