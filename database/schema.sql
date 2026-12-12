@@ -553,7 +553,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
     badge_pos       VARCHAR(20) NOT NULL DEFAULT 'right' COMMENT 'позиция бейджа (right, left, center)',
     is_divider      TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'пункт-разделитель меню',
     hide_title      TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'скрыть текст пункта, оставив иконку',
-    url_type        ENUM('page', 'news_index', 'custom') NOT NULL DEFAULT 'custom',
+    url_type        ENUM('page', 'news_index', 'news_category', 'custom') NOT NULL DEFAULT 'custom',
     url_value       VARCHAR(500) NULL COMMENT 'slug страницы или произвольный URL',
     parent_id       INT UNSIGNED NULL,
     mega_columns    TINYINT NOT NULL DEFAULT 0 COMMENT '0 — обычное подменю, 2..4 — мега-меню в N колонок',
@@ -1278,7 +1278,8 @@ INSERT INTO migrations (filename) VALUES
     ('2026_11_15_news_partner.sql'),
     ('2026_11_15_portal_prototype_fields.sql'),
     ('2026_12_12_event_end_date.sql'),
-    ('2026_12_13_research_catalog.sql')
+    ('2026_12_13_research_catalog.sql'),
+    ('2026_12_14_menu_news_category.sql')
 ON DUPLICATE KEY UPDATE filename = filename;
 
 CREATE TABLE IF NOT EXISTS search_log (

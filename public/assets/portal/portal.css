@@ -414,7 +414,6 @@ body.pt { margin: 0; background: var(--ground); color: var(--ink); font-family: 
 @media (max-width: 720px) {
     .pt-pkg, .pt-grid3, .pt-also__grid, .pt-picks__row, .pt-regions, .pt-row3, .pt-subscribe__row, .pt-foot__grid { grid-template-columns: minmax(0, 1fr); }
     .pt-pkg .pt-ph { order: -1; }
-    .pt-btn--search span { display: none; }
     .pt-tools { gap: 6px; }
 }
 @media print {

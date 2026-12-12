@@ -23,6 +23,7 @@ final class MenuController
             'tree' => MenuItem::allTree(),
             'items' => MenuItem::all(),
             'pages' => Page::filter('published'),
+            'newsCategories' => \App\Models\NewsCategory::all(null, true),
             'languages' => Language::active(),
         ]);
     }
@@ -190,10 +191,11 @@ final class MenuController
         }
         $isDivider = !empty($_POST['is_divider']);
         $iconSvg = (string) ($_POST['icon_svg'] ?? '');
-        $urlType = in_array($_POST['url_type'] ?? '', ['page', 'news_index', 'custom'], true) ? $_POST['url_type'] : 'custom';
+        $urlType = in_array($_POST['url_type'] ?? '', MenuItem::URL_TYPES, true) ? $_POST['url_type'] : 'custom';
         $urlValue = match ($urlType) {
             'page' => trim((string) ($_POST['page_slug'] ?? $_POST['url_value'] ?? '')),
             'custom' => trim((string) ($_POST['custom_url'] ?? $_POST['url_value'] ?? '')),
+            'news_category' => trim((string) ($_POST['category_slug'] ?? $_POST['url_value'] ?? '')),
             default => '',
         };
 
@@ -235,6 +237,9 @@ final class MenuController
         }
         if ($urlType === 'news_index') {
             $urlValue = '';
+        }
+        if ($urlType === 'news_category' && \App\Models\NewsCategory::findBySlug($urlValue) === null) {
+            return [[], 'Выберите рубрику или страну новостей.'];
         }
 
         // Своя картинка главнее иконки из каталога: загруженный SVG/PNG —
