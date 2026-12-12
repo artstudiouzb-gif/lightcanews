@@ -211,6 +211,7 @@ final class PerformanceController
         );
         Setting::set(\App\Core\EarlyHints::SETTING, !empty($_POST['perf_early_hints']) ? '1' : '0');
         Setting::set('perf_lazy_load', !empty($_POST['perf_lazy_load']) ? '1' : '0');
+        Setting::set(\App\Core\Media::COMPRESS_SETTING, !empty($_POST['perf_image_compress']) ? '1' : '0');
         Setting::set('perf_vitals_enabled', !empty($_POST['perf_vitals_enabled']) ? '1' : '0');
         // Доля посетителей, с которых собираем метрики: 1–100 %.
         $vitalsSample = max(1, min(100, (int) ($_POST['perf_vitals_sample'] ?? 100)));

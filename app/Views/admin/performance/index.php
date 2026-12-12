@@ -196,6 +196,11 @@ $size = static function (mixed $bytes): string {
 
         <div class="header-builder__group" id="perf-images">
             <h3>Изображения</h3>
+            <div class="form-field form-field--checkbox">
+                <input type="checkbox" id="perf_image_compress" name="perf_image_compress" value="1" <?= $on('perf_image_compress', '1') ? 'checked' : '' ?>>
+                <label for="perf_image_compress">Сжатие фотографий</label>
+                <span class="form-hint">Включено — сайт показывает облегчённые WebP-копии, а фото шире «Макс. ширины оригинала» уменьшает при загрузке. Выключено — на сайте всегда оригинал как загружен, новые загрузки не уменьшаются; страницы становятся заметно тяжелее. Копии на диске остаются, повторное включение их вернёт.</span>
+            </div>
             <div class="form-field">
                 <label for="perf_webp_quality">Качество WebP (40–95)</label>
                 <input type="number" id="perf_webp_quality" name="perf_webp_quality" min="40" max="95" value="<?= $val('perf_webp_quality', '82') ?>">

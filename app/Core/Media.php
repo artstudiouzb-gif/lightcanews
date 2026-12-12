@@ -413,7 +413,10 @@ final class Media
         if ($url === '') {
             return '';
         }
-        $variants = self::webpVariants($url);
+        // Миниатюра нужна админке (сетка медиатеки), а не сайту: настройка
+        // «Сжатие фотографий» её не касается — иначе медиатека тянула бы
+        // оригиналы по триста штук на страницу.
+        $variants = self::variantsOnDisk($url);
         if ($variants === null) {
             // Вариантов нет — отдаём оригинал, но тем же путём, что и picture():
             // непригодный к отдаче файл подменяется webp, если он есть.
@@ -431,9 +434,38 @@ final class Media
      * Возвращает пути к существующим WebP-вариантам для локального URL загрузки,
      * либо null, если это не локальная загрузка / вариантов нет.
      *
+     * При выключенной настройке «Сжатие фотографий» (`perf_image_compress`)
+     * сайт отдаёт оригиналы: вариантов для разметки нет, хотя на диске они
+     * остаются — включение настройки возвращает их без пересборки.
+     *
      * @return array{full: ?string, sized: array<int, string>}|null
      */
     private static function webpVariants(string $url): ?array
+    {
+        return self::compressionEnabled() ? self::variantsOnDisk($url) : null;
+    }
+
+    /**
+     * Сжимает ли сайт фотографии: отдаёт WebP-копии вместо оригинала и
+     * уменьшает слишком широкие загрузки. Умолчание — да.
+     */
+    public static function compressionEnabled(): bool
+    {
+        try {
+            return \App\Models\Setting::get(self::COMPRESS_SETTING, '1') !== '0';
+        } catch (\Throwable) {
+            return true;
+        }
+    }
+
+    public const COMPRESS_SETTING = 'perf_image_compress';
+
+    /**
+     * Существующие на диске WebP-варианты, независимо от настройки.
+     *
+     * @return array{full: ?string, sized: array<int, string>}|null
+     */
+    private static function variantsOnDisk(string $url): ?array
     {
         if (array_key_exists($url, self::$variantCache)) {
             return self::$variantCache[$url];
