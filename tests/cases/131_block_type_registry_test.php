@@ -30,6 +30,7 @@ const EXPECTED_BLOCK_TYPES = [
     'docs_list', 'map_point', 'icon_text',
     'collage', 'table', 'image', 'embed', 'chart', 'divider', 'buttons',
     'instagram_feed',
+    'catalog_feed',
 ];
 
 test('Реестр блоков: все источники используют одинаковый набор типов', function () {

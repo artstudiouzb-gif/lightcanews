@@ -816,3 +816,76 @@ test('Портал: в шапке поиск — одна иконка, подп
     }
     assert_same('<a data-no-translit>Eng</a>', \App\Core\UzCyrillic::html('<a data-no-translit>Eng</a>'));
 });
+
+test('Записи каталога: порядок по разделу и архив по сроку', function (): void {
+    $cards = \App\Core\CatalogCards::class;
+    assert_same('upcoming', $cards::resolveOrder('auto', true), 'у мероприятий — предстоящие');
+    assert_same('latest', $cards::resolveOrder('auto', false));
+    assert_same('latest', $cards::resolveOrder('upcoming', false), 'предстоящих без дат не бывает');
+    assert_same('latest', $cards::resolveOrder('чужое', false));
+
+    $events = $cards::layout(portal_event_type()['type'], portal_event_type()['fields']);
+    assert_true($events['events'] && !$events['kinds'] && $events['deadline'] === null);
+    assert_true($cards::isArchived(['event_date' => '2026-07-10', 'event_end_date' => '2026-07-12'], $events, '2026-07-13'));
+    assert_true(!$cards::isArchived(['event_date' => '2026-07-10', 'event_end_date' => '2026-07-12'], $events, '2026-07-12'), 'последний день ещё идёт');
+    $jobs = $cards::layout(['slug' => 'vakansii'], [['name' => 'deadline', 'label' => 'Срок', 'field_type' => 'date']]);
+    assert_true($cards::isArchived(['deadline' => '2026-07-01'], $jobs, '2026-07-02'));
+    $research = $cards::layout(portal_research_type()['type'], portal_research_type()['fields']);
+    assert_true($research['research'] && $research['kinds'] && !$research['events']);
+});
+
+test('Записи каталога: блок выводит ближайшие мероприятия и исследования по типу (БД)', function (): void {
+    ensure_test_db();
+    $_SERVER['REQUEST_URI'] = '/';
+    $pdo = \App\Core\Database::pdo();
+    $day = static fn (int $shift): string => \App\Core\DateFormatter::format(time() + $shift * 86400, 'Y-m-d');
+    $events = \App\Models\ContentType::findBySlug('meropriyatiya');
+    $research = \App\Models\ContentType::findBySlug('research');
+    assert_true($events !== null && $research !== null);
+    foreach ([$events, $research] as $t) {
+        $pdo->prepare('DELETE FROM content_entries WHERE type_id = :t')->execute([':t' => $t['id']]);
+        $pdo->prepare('UPDATE content_types SET is_public = 1 WHERE id = :t')->execute([':t' => $t['id']]);
+    }
+    $eid = (int) $events['id'];
+    \App\Models\ContentEntry::create($eid, 'Прошлая ярмарка', 'ev-past', 'published', ['event_date' => $day(-10), 'event_end_date' => $day(-8)]);
+    \App\Models\ContentEntry::create($eid, 'Далёкий форум', 'ev-far', 'published', ['event_date' => $day(30)]);
+    \App\Models\ContentEntry::create($eid, 'Выставка идёт', 'ev-now', 'published', ['event_date' => $day(-1), 'event_end_date' => $day(1)]);
+    \App\Models\ContentEntry::create($eid, 'Скорая встреча', 'ev-soon', 'published', ['event_date' => $day(3)]);
+    \App\Models\ContentEntry::create($eid, 'Черновик события', 'ev-draft', 'draft', ['event_date' => $day(2)]);
+
+    $render = static fn (array $data): string => (string) \App\Core\BlockRenderer::render(['id' => 9101, 'type' => 'catalog_feed', 'data' => json_encode($data), 'custom_css' => ''])['html'];
+    $html = $render(['type_id' => $eid, 'limit' => 2]);
+    assert_contains('<h2', $html);
+    assert_contains('Мероприятия', $html, 'пустой заголовок — название раздела');
+    assert_contains('<h3 class="pt-catcard__title">', $html, 'h2 занят шапкой секции');
+    assert_true(strpos($html, 'Выставка идёт') !== false && strpos($html, 'Скорая встреча') !== false, 'идущее и ближайшее');
+    assert_true(strpos($html, 'Выставка идёт') < strpos($html, 'Скорая встреча'), 'ближайшие первыми');
+    assert_not_contains('Прошлая ярмарка', $html);
+    assert_not_contains('Далёкий форум', $html, 'сверх «Сколько записей»');
+    assert_not_contains('Черновик события', $html);
+    assert_contains('href="/catalog/meropriyatiya"', $html, 'ссылка «Все …» — на раздел');
+    assert_contains('pt-catfeed--list', $html);
+
+    $latest = $render(['type_id' => $eid, 'limit' => 5, 'order' => 'latest', 'layout' => 'grid', 'columns' => 2, 'all_text' => '']);
+    assert_contains('Прошлая ярмарка', $latest, '«Сначала новые» показывает и прошедшие');
+    assert_contains('pt-catcard--past', $latest);
+    assert_contains('pt-catfeed--grid pt-catfeed--cols-2', $latest);
+    assert_not_contains('href="/catalog/meropriyatiya"', $latest, 'без подписи ссылки нет');
+
+    $rid = (int) $research['id'];
+    \App\Models\ContentEntry::create($rid, 'Статья о хлопке', 'r-cotton', 'published', portal_research_data());
+    \App\Models\ContentEntry::create($rid, 'Обзор рынка', 'r-market', 'published', ['category' => 'Аналитика', 'authors' => 'Иванова Е.']);
+    $html = $render(['type_id' => $rid, 'kind' => 'Аналитика', 'title' => 'Аналитика отрасли']);
+    assert_contains('Обзор рынка', $html);
+    assert_not_contains('Статья о хлопке', $html, 'отбор по «Типу материала»');
+    assert_contains('Аналитика отрасли', $html);
+    assert_contains('href="/catalog/research"', $html);
+
+    // Закрытый или не выбранный раздел на сайте не выводит ничего, а форма называет причину.
+    $pdo->prepare('UPDATE content_types SET is_public = 0 WHERE id = :t')->execute([':t' => $rid]);
+    assert_true(\App\Core\BlockRenderer::isVisuallyEmpty($render(['type_id' => $rid])), 'закрытый раздел — пусто');
+    assert_true(\App\Core\BlockRenderer::isVisuallyEmpty($render(['type_id' => 0])), 'раздел не выбран — пусто');
+    assert_contains('не публичный', implode(' ', \App\Core\BlockHints::forBlock('catalog_feed', ['type_id' => $rid])));
+    assert_contains('не выбран', implode(' ', \App\Core\BlockHints::forBlock('catalog_feed', ['type_id' => 0])));
+    assert_contains('Дата проведения', implode(' ', \App\Core\BlockHints::forBlock('catalog_feed', ['type_id' => $rid, 'order' => 'upcoming'])));
+});

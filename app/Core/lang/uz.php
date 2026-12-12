@@ -174,6 +174,7 @@ return [
     'Проекты ещё не опубликованы.' => 'Loyihalar hali e’lon qilinmagan.',
     'По вашему запросу ничего не найдено.' => 'So‘rovingiz bo‘yicha hech narsa topilmadi.',
     'В этом разделе пока нет опубликованных записей.' => 'Bu bo‘limda hozircha e’lon qilingan yozuvlar yo‘q.',
+    'Ближайших мероприятий пока нет.' => 'Yaqin orada tadbirlar yo‘q.',
     'Найдено:' => 'Topildi:',
     'По алфавиту' => 'Alifbo bo‘yicha',
     'По дате' => 'Sana bo‘yicha',

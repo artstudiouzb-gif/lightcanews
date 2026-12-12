@@ -828,6 +828,7 @@ final class BlockRenderer
             'hero' => self::enrichHero($data),
             'bio_education' => self::enrichBioEducation($data),
             'news_latest' => self::enrichNewsLatest($data),
+            'catalog_feed' => self::enrichCatalogFeed($data),
             'news_feature' => self::enrichNewsFeature($data),
             'news_front' => self::enrichNewsFront($data),
             'news_docs' => self::enrichNewsDocs($data),
@@ -896,6 +897,46 @@ final class BlockRenderer
         };
         $own = trim((string) ($data['all_url'] ?? ''));
         $data['profile_url'] = $own !== '' ? $own : InstagramFeed::profileUrl();
+
+        return $data;
+    }
+
+    /**
+     * Записи раздела каталога. Закрытый или удалённый раздел не выводит
+     * ничего — причину называет подсказка формы (BlockHints). Мероприятие
+     * уходит в прошедшие в полночь, поэтому у раздела с датами кэш страницы
+     * живёт до конца суток: иначе вчерашнее событие стояло бы «ближайшим».
+     *
+     * @param array<string, mixed> $data
+     * @return array<string, mixed>
+     */
+    private static function enrichCatalogFeed(array $data): array
+    {
+        $type = \App\Models\ContentType::findById((int) ($data['type_id'] ?? 0));
+        if ($type === null || (int) ($type['is_public'] ?? 0) !== 1) {
+            $data['_type'] = null;
+            $data['_entries'] = [];
+            return $data;
+        }
+        $lang = Locale::current();
+        $layout = CatalogCards::layout($type, \App\Models\ContentType::fields((int) $type['id']));
+        $now = time();
+        $today = DateFormatter::format($now, 'Y-m-d');
+        if ($layout['events'] || $layout['deadline'] !== null) {
+            $midnight = (new \DateTimeImmutable($today . ' 00:00:00', new \DateTimeZone(DateFormatter::TIMEZONE)))->modify('+1 day');
+            self::noteBoundary($midnight->getTimestamp());
+        }
+        $order = CatalogCards::resolveOrder((string) ($data['order'] ?? 'auto'), $layout['events']);
+        $data['_type'] = $type;
+        $data['_layout'] = $layout;
+        $data['_order'] = $order;
+        $data['_entries'] = CatalogCards::feed($type, $layout, $order, (int) ($data['limit'] ?? 3), (string) ($data['kind'] ?? ''), $lang, $today);
+        if (trim((string) ($data['title'] ?? '')) === '') {
+            $data['title'] = t((string) $type['name']);
+        }
+        if (trim((string) ($data['all_text'] ?? '')) !== '' && trim((string) ($data['all_url'] ?? '')) === '') {
+            $data['all_url'] = Locale::url(\App\Models\ContentType::path($type), $lang);
+        }
 
         return $data;
     }

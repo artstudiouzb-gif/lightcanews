@@ -138,6 +138,10 @@ final class BlockHints
             $hints[] = $backgroundHint;
         }
 
+        if ($type === 'catalog_feed') {
+            array_push($hints, ...self::catalogFeedHints($data));
+        }
+
         // Блок формы без выбранной формы виден только как заглушка.
         if ($type === 'form' && (int) ($data['form_id'] ?? 0) === 0) {
             $hints[] = 'Форма не выбрана — на сайте вместо неё будет предупреждение. Выберите форму в поле блока.';
@@ -183,13 +187,41 @@ final class BlockHints
     }
 
     /**
+     * «Записи каталога»: блок без раздела или с закрытым разделом на сайте не
+     * выводится вовсе, а выбор, которого у раздела нет, молча не действует.
+     *
+     * @param array<string, mixed> $data
+     * @return list<string>
+     */
+    private static function catalogFeedHints(array $data): array
+    {
+        $type = \App\Models\ContentType::findById((int) ($data['type_id'] ?? 0));
+        if ($type === null) {
+            return ['Раздел каталога не выбран — на сайте блок не появится. Выберите раздел в первом поле.'];
+        }
+        $hints = [];
+        if ((int) ($type['is_public'] ?? 0) !== 1) {
+            $hints[] = 'Раздел «' . $type['name'] . '» не публичный — на сайте блок не появится. Включите «Публичный» в настройках раздела.';
+        }
+        $layout = CatalogCards::layout($type, \App\Models\ContentType::fields((int) $type['id']));
+        if (($data['order'] ?? 'auto') === 'upcoming' && !$layout['events']) {
+            $hints[] = 'У раздела нет поля «Дата проведения», поэтому «Предстоящие мероприятия» не действуют — показываются последние записи.';
+        }
+        if (trim((string) ($data['kind'] ?? '')) !== '' && !$layout['kinds']) {
+            $hints[] = 'У раздела нет поля «Тип материала», поэтому отбор по нему не действует.';
+        }
+
+        return $hints;
+    }
+
+    /**
      * Подставляет ли блок ссылку «Все…» сам (BlockRenderer::enrichData).
      *
      * @param array<string,mixed> $data
      */
     private static function fillsSectionLink(string $type, array $data): bool
     {
-        if (in_array($type, ['news_latest', 'news_feature', 'news_front', 'news_docs'], true)) {
+        if (in_array($type, ['news_latest', 'news_feature', 'news_front', 'news_docs', 'catalog_feed'], true)) {
             return true;
         }
         // Лента Instagram ведёт на профиль из своих настроек — если имя

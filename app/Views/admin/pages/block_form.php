@@ -613,6 +613,29 @@ $backLabel = 'Назад к странице';
             </div>
         <?php endif; ?>
 
+        <?php if ($type === 'catalog_feed'): ?>
+            <?php
+            // Раздел каталога — запись в БД, поэтому список собирается здесь, а
+            // не схемой. Закрытый раздел предлагается с пометкой: на сайте блок
+            // его не покажет, но выбор не должен молча пропадать из формы.
+            $catalogTypes = \App\Models\ContentType::all();
+            $catalogTypeId = (int) ($data['type_id'] ?? 0);
+            ?>
+            <div class="form-field">
+                <label for="catalog_feed_type">Раздел каталога</label>
+                <select id="catalog_feed_type" name="type_id">
+                    <option value="0">— выберите раздел —</option>
+                    <?php foreach ($catalogTypes as $catalogType): ?>
+                        <option value="<?= (int) $catalogType['id'] ?>" <?= $catalogTypeId === (int) $catalogType['id'] ? 'selected' : '' ?>>
+                            <?= htmlspecialchars((string) $catalogType['name'], ENT_QUOTES) ?><?= (int) ($catalogType['is_public'] ?? 0) === 1 ? '' : ' (не публичный)' ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="form-hint">Записи берутся из раздела сами: новая статья или мероприятие появятся в блоке без правки страницы.</span>
+            </div>
+            <?= \App\Core\BlockData\BlockFieldSchema::formHtml('catalog_feed', $data) ?>
+        <?php endif; ?>
+
         <?php if ($type === 'news_latest'): ?>
             <?= \App\Core\BlockData\BlockFieldSchema::formHtml('news_latest', $data) ?>
         <?php endif; ?>
