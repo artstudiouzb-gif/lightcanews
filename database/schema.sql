@@ -978,6 +978,13 @@ JOIN (
 ) f ON f.slug = t.slug
 WHERE NOT EXISTS (SELECT 1 FROM content_type_fields x WHERE x.type_id = t.id);
 
+-- Дата окончания мероприятия (срок «с … по …»; пусто — один день).
+INSERT INTO content_type_fields (type_id, name, label, field_type, required, sort_order, created_at)
+SELECT t.id, 'event_end_date', 'Дата окончания', 'date', 0, 0, NOW()
+FROM content_types t
+WHERE t.slug = 'meropriyatiya'
+  AND NOT EXISTS (SELECT 1 FROM content_type_fields x WHERE x.type_id = t.id AND x.name = 'event_end_date');
+
 -- ---------------------------------------------------------------------------
 -- Стартовая главная страница (hero + быстрые ссылки + последние новости)
 -- ---------------------------------------------------------------------------
@@ -1262,7 +1269,8 @@ INSERT INTO migrations (filename) VALUES
     ('2026_10_24_news_editor_pick.sql'),
     ('2026_11_08_drop_projects.sql'),
     ('2026_11_15_news_partner.sql'),
-    ('2026_11_15_portal_prototype_fields.sql')
+    ('2026_11_15_portal_prototype_fields.sql'),
+    ('2026_12_12_event_end_date.sql')
 ON DUPLICATE KEY UPDATE filename = filename;
 
 CREATE TABLE IF NOT EXISTS search_log (

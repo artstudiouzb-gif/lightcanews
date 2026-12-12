@@ -84,8 +84,17 @@ $qs = static function (array $overrides) use ($q, $sort): string {
                     <?php
                     $meta = [];
                     foreach ($shortFields as $f) {
-                        if ($isEvents && $f['name'] === 'event_date') {
-                            continue; // уже в плитке даты
+                        if ($isEvents && $f['name'] === \App\Core\EventDates::END) {
+                            continue; // входит в срок рядом
+                        }
+                        if ($isEvents && $f['name'] === \App\Core\EventDates::START) {
+                            // День начала — в плитке; многодневному — срок словами.
+                            $range = \App\Core\EventDates::range($entry['data']);
+                            if ($range !== null && $range[1] !== $range[0]) {
+                                $meta[] = '<div class="catcard__meta-item"><i>' . htmlspecialchars(t('Даты проведения'), ENT_QUOTES) . '</i><span>'
+                                    . htmlspecialchars(\App\Core\EventDates::label($range[0], $range[1], Locale::current()), ENT_QUOTES) . '</span></div>';
+                            }
+                            continue;
                         }
                         $val = ContentFields::displayValue($f, $entry['data'][$f['name']] ?? null);
                         if ($val !== '') {

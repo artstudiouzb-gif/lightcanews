@@ -11,6 +11,7 @@ use App\Models\ContentType;
 $metaTitle = (string) $entry['title'];
 $metaDescription = '';
 $isEvent = (string) ($type['slug'] ?? '') === 'meropriyatiya';
+$eventRange = $isEvent ? \App\Core\EventDates::range($entry['data']) : null;
 $eventBanner = $isEvent ? trim((string) ($entry['data']['banner_image'] ?? '')) : '';
 if ($eventBanner !== '' && !\App\Core\UrlGuard::isSafeMedia($eventBanner)) {
     $eventBanner = '';
@@ -92,12 +93,20 @@ $sideFields = array_values(array_filter(
                     <?php foreach ($sideFields as $f): ?>
                         <?php
                         $val = ContentFields::displayValue($f, $entry['data'][$f['name']] ?? null);
+                        $factLabel = t((string) $f['label']);
+                        if ($isEvent && $f['name'] === \App\Core\EventDates::END) {
+                            continue; // входит в срок у даты начала
+                        }
+                        if ($isEvent && $f['name'] === \App\Core\EventDates::START && $eventRange !== null && $eventRange[1] !== $eventRange[0]) {
+                            $factLabel = t('Даты проведения');
+                            $val = htmlspecialchars(\App\Core\EventDates::label($eventRange[0], $eventRange[1], Locale::current()), ENT_QUOTES);
+                        }
                         if ($val === '' || $f['field_type'] === 'file') {
                             continue;
                         }
                         ?>
                         <div class="catdetail__fact">
-                            <dt><?= htmlspecialchars(t((string) $f['label']), ENT_QUOTES) ?></dt>
+                            <dt><?= htmlspecialchars($factLabel, ENT_QUOTES) ?></dt>
                             <dd><?= $val ?></dd>
                         </div>
                     <?php endforeach; ?>
@@ -120,9 +129,12 @@ $sideFields = array_values(array_filter(
 $schemaBase = \App\Core\AppUrl::base();
 $schemaUrl = static fn (string $p): string => $schemaBase . \App\Core\Locale::url($p);
 if ($isEvent) {
-    $eventStart = (string) ($entry['data']['event_date'] ?? '');
-    if ($eventStart !== '' && !empty($entry['data']['event_time'])) {
-        $eventStart .= 'T' . (string) $entry['data']['event_time'];
+    $eventStart = (string) ($eventRange[0] ?? '');
+    $eventEnd = $eventRange !== null && $eventRange[1] !== $eventRange[0] ? $eventRange[1] : '';
+    $eventTime = trim((string) ($entry['data']['event_time'] ?? ''));
+    // Время — свободный текст; в startDate идёт только «ЧЧ:ММ».
+    if ($eventStart !== '' && preg_match('/^\d{1,2}:\d{2}$/', $eventTime) === 1) {
+        $eventStart .= 'T' . str_pad($eventTime, 5, '0', STR_PAD_LEFT);
     }
     $schemaImage = $eventBanner;
     if ($schemaImage !== '' && !preg_match('#^https?://#i', $schemaImage)) {
@@ -134,7 +146,8 @@ if ($isEvent) {
         $eventStart,
         (string) ($entry['data']['location'] ?? ''),
         strip_tags((string) ($entry['data']['summary'] ?? '')),
-        $schemaImage
+        $schemaImage,
+        $eventEnd
     )), "\n";
 }
 ?>

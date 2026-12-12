@@ -170,7 +170,8 @@ final class SchemaOrg
         string $startDate,
         string $location = '',
         string $description = '',
-        string $image = ''
+        string $image = '',
+        string $endDate = ''
     ): array
     {
         $data = [
@@ -182,6 +183,9 @@ final class SchemaOrg
         ];
         if ($startDate !== '') {
             $data['startDate'] = $startDate;
+        }
+        if ($endDate !== '') {
+            $data['endDate'] = $endDate;
         }
         if ($location !== '') {
             $data['location'] = ['@type' => 'Place', 'name' => $location];
