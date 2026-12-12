@@ -601,3 +601,98 @@ test('Погода в шапке портала: копия Open-Meteo, горо
     assert_same('bishkek', \App\Core\HeaderConfig::normalize(['portal' => ['weather_city' => 'bishkek']])['portal']['weather_city']);
     assert_same('tashkent', \App\Core\HeaderConfig::normalize(['portal' => ['weather_city' => 'x']])['portal']['weather_city']);
 });
+
+function portal_event_type(): array
+{
+    return [
+        'type' => ['id' => 1, 'slug' => 'meropriyatiya', 'name' => 'Мероприятия', 'description' => '', 'root_url' => 0],
+        'fields' => [
+            ['name' => 'event_date', 'label' => 'Дата проведения', 'field_type' => 'date'],
+            ['name' => 'event_end_date', 'label' => 'Дата окончания', 'field_type' => 'date'],
+            ['name' => 'location', 'label' => 'Место проведения', 'field_type' => 'text'],
+            ['name' => 'summary', 'label' => 'Описание', 'field_type' => 'textarea'],
+        ],
+    ];
+}
+
+test('Портал: реклама на мероприятиях — своё место, и прежние записи о нём узнают', function (): void {
+    $ads = \App\Core\Portal\PortalAds::class;
+    $base = ['enabled' => '1', 'title' => 'Баннер', 'url' => 'https://example.org'];
+    $ads::save(['top' => $base, 'article' => $base]);
+    assert_true($ads::zone('top', 'catalog') !== null, 'растяжка по умолчанию идёт и на мероприятиях');
+    assert_true($ads::zone('article', 'catalog') !== null, 'колонка 300×250 — и у записи мероприятия');
+    assert_true($ads::zone('mid', 'catalog') === null);
+
+    // Запись, сохранённая до появления места: о мероприятиях она не решала,
+    // поэтому получает умолчание зоны, а не «нигде».
+    \App\Models\Setting::set($ads::SETTING, json_encode(['top' => $base + ['pages' => ['home', 'news_index', 'news_show', 'other']]]));
+    assert_same(['home', 'news_index', 'news_show', 'catalog', 'other'], $ads::all()['top']['pages']);
+    // Сохранённое формой — решение о каждом месте: снятая отметка остаётся снятой.
+    $ads::save(['top' => $base + ['pages' => ['home', 'other']]]);
+    assert_same(['home', 'other'], $ads::all()['top']['pages']);
+    assert_true($ads::zone('top', 'catalog') === null);
+});
+
+test('Портал: раздел мероприятий — дата на плитке, срок словами, баннер после третьей записи', function (): void {
+    $_SERVER['REQUEST_URI'] = '/catalog/meropriyatiya';
+    $_GET = [];
+    \App\Core\Portal\PortalAds::save(['mid' => ['enabled' => '1', 'title' => 'Выставка CAITME', 'url' => '/expo', 'pages' => ['catalog']]]);
+    $entries = [];
+    for ($i = 0; $i < 4; $i++) {
+        $entries[] = ['id' => $i + 1, 'slug' => 'ev-' . $i, 'title' => 'Событие ' . $i, 'created_at' => '2026-06-01 10:00:00', 'is_archived' => $i === 3,
+            'data' => ['event_date' => '2026-07-1' . $i, 'event_end_date' => $i === 0 ? '2026-07-12' : '', 'location' => 'Ташкент', 'summary' => 'Описание']];
+    }
+    $html = render_view('app/Views/portal/catalog.php', portal_event_type() + [
+        'entries' => $entries, 'q' => '', 'sort' => 'new', 'page' => 1, 'pages' => 2, 'total' => 5, 'hasDeadline' => false,
+    ]);
+    assert_contains('<time class="pt-catcard__date" datetime="2026-07-10">', $html);
+    assert_contains('10–12 июля 2026 г.', $html, 'многодневное — срок словами');
+    assert_not_contains('Дата окончания', $html);
+    assert_same(1, substr_count($html, 'pt-catcard--past'), 'прошедшее приглушено');
+    assert_contains('Завершено', $html);
+    assert_contains('class="pt-cat__ad"', $html);
+    assert_true(strpos($html, 'Событие 2') < strpos($html, 'Выставка CAITME') && strpos($html, 'Выставка CAITME') < strpos($html, 'Событие 3'), 'баннер — после третьей записи');
+    assert_contains('href="/catalog/meropriyatiya?page=2"', $html);
+    assert_contains('href="/calendar"', $html);
+    assert_not_contains('public.min.css', $html);
+
+    \App\Core\Portal\PortalAds::save([]);
+    $html = render_view('app/Views/portal/catalog.php', portal_event_type() + [
+        'entries' => $entries, 'q' => '', 'sort' => 'new', 'page' => 1, 'pages' => 1, 'total' => 4, 'hasDeadline' => false,
+    ]);
+    assert_not_contains('pt-cat__ad', $html, 'выключенная зона не оставляет пустого пункта');
+});
+
+test('Портал: страница мероприятия — карточка «О мероприятии», реклама колонки и Event', function (): void {
+    $_SERVER['REQUEST_URI'] = '/catalog/meropriyatiya/forum';
+    \App\Core\Portal\PortalAds::save(['article' => ['enabled' => '1', 'title' => 'Реклама колонки', 'url' => '/ad']]);
+    $html = render_view('app/Views/portal/catalog_entry.php', portal_event_type() + [
+        'entry' => ['id' => 9, 'slug' => 'forum', 'title' => 'Текстильный форум', 'created_at' => '2026-06-01 10:00:00',
+            'data' => ['event_date' => '2026-09-12', 'event_end_date' => '2026-09-14', 'location' => 'Ташкент', 'summary' => '<p>Программа форума</p>']],
+    ]);
+    assert_contains('О мероприятии', $html);
+    assert_contains('<dt>Даты проведения</dt><dd>12–14 сентября 2026 г.</dd>', $html);
+    assert_contains('<dt>Место проведения</dt><dd>Ташкент</dd>', $html);
+    assert_contains('Программа форума', $html);
+    assert_contains('Реклама колонки', $html);
+    assert_contains('"endDate":"2026-09-14"', str_replace(' ', '', $html));
+    assert_not_contains('public.min.css', $html);
+});
+
+test('Портал: календарь — многодневное в каждом дне, в списке месяца один раз', function (): void {
+    $_SERVER['REQUEST_URI'] = '/calendar';
+    $type = portal_event_type()['type'];
+    $event = ['id' => 5, 'slug' => 'expo', 'title' => 'Выставка', 'data' => ['event_date' => '2026-07-10', 'event_end_date' => '2026-07-12', 'location' => 'Ташкент']];
+    $byDate = \App\Core\CalendarGrid::groupByDate([$event], 'event_date', 2026, 7, 'event_end_date');
+    $html = render_view('app/Views/portal/calendar.php', [
+        'type' => $type, 'weeks' => \App\Core\CalendarGrid::build(2026, 7), 'byDate' => $byDate,
+        'calLabel' => \App\Core\CalendarGrid::label(2026, 7, 'ru'), 'weekdays' => \App\Core\CalendarGrid::weekdays('ru'),
+        'prevMonth' => '2026-06', 'nextMonth' => '2026-08', 'today' => '2026-07-11',
+    ]);
+    assert_same(3, substr_count($html, 'class="pt-cal__event"'), 'три клетки');
+    assert_same(1, substr_count($html, 'class="pt-catcard pt-catcard--event"'), 'в списке месяца — один раз');
+    assert_contains('10–12 июля 2026 г.', $html);
+    assert_contains('aria-current="date"', $html);
+    assert_contains('href="/calendar?m=2026-08"', $html);
+    assert_not_contains('public.min.css', $html);
+});

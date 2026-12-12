@@ -30,8 +30,18 @@ final class PortalAds
         'home' => 'Главная',
         'news_index' => 'Ленты новостей (все новости, рубрики, страны)',
         'news_show' => 'Страница новости',
+        'catalog' => 'Мероприятия и каталоги (список, календарь, страница записи)',
         'other' => 'Остальные страницы (поиск, альбомы, страницы)',
     ];
+
+    /**
+     * Места, которые существовали до появления остальных. Запись, сохранённая
+     * тогда, о новом месте ничего не решала, поэтому оно получает умолчание
+     * зоны: растяжка «на всех страницах» иначе молча не дошла бы до
+     * мероприятий, хотя редактор об этом не просил. Сохранённая позже запись
+     * несёт список известных ей мест (`known`) и решает за себя сама.
+     */
+    private const LEGACY_PLACES = ['home', 'news_index', 'news_show', 'other'];
 
     /**
      * Ключ → подпись в админке, размер-ориентир, подпись над зоной на сайте,
@@ -47,8 +57,8 @@ final class PortalAds
     public const ZONES = [
         'top' => [
             'label' => 'Растяжка под шапкой', 'size' => '1440 × 90', 'mark' => 'Реклама', 'image' => false,
-            'places' => ['home' => 'под шапкой', 'news_index' => 'под шапкой', 'news_show' => 'под шапкой', 'other' => 'под шапкой'],
-            'default' => ['home', 'news_index', 'news_show', 'other'],
+            'places' => ['home' => 'под шапкой', 'news_index' => 'под шапкой', 'news_show' => 'под шапкой', 'catalog' => 'под шапкой', 'other' => 'под шапкой'],
+            'default' => ['home', 'news_index', 'news_show', 'catalog', 'other'],
         ],
         'feed' => [
             'label' => 'Объявление в ленте новостей', 'size' => '96 × 64 + строка', 'mark' => 'Реклама', 'image' => true,
@@ -57,18 +67,18 @@ final class PortalAds
         ],
         'partner' => [
             'label' => 'Партнёрский материал', 'size' => '16:9 + текст', 'mark' => 'Партнёрский материал', 'image' => true,
-            'places' => ['home' => 'под боковой лентой', 'news_show' => 'внизу правой колонки'],
+            'places' => ['home' => 'под боковой лентой', 'news_show' => 'внизу правой колонки', 'catalog' => 'внизу правой колонки записи'],
             'default' => ['home'],
         ],
         'mid' => [
             'label' => 'Широкий партнёрский баннер', 'size' => '1200 × 108', 'mark' => 'Партнёрский блок', 'image' => false,
-            'places' => ['home' => 'между «Выбором редакции» и «Нитями региона»', 'news_index' => 'между первой новостью и сеткой', 'news_show' => 'после текста статьи'],
+            'places' => ['home' => 'между «Выбором редакции» и «Нитями региона»', 'news_index' => 'между первой новостью и сеткой', 'news_show' => 'после текста статьи', 'catalog' => 'в списке — после третьей записи, в календаре — под сеткой, у записи — после описания'],
             'default' => ['home'],
         ],
         'article' => [
             'label' => 'Блок в колонке статьи', 'size' => '300 × 250', 'mark' => 'Реклама', 'image' => false,
-            'places' => ['news_show' => 'вверху правой колонки'],
-            'default' => ['news_show'],
+            'places' => ['news_show' => 'вверху правой колонки', 'catalog' => 'вверху правой колонки записи'],
+            'default' => ['news_show', 'catalog'],
         ],
     ];
 
@@ -170,7 +180,10 @@ final class PortalAds
     {
         $clean = [];
         foreach (array_keys(self::ZONES) as $key) {
-            $clean[$key] = self::normalize($key, is_array($zones[$key] ?? null) ? $zones[$key] : []);
+            $input = is_array($zones[$key] ?? null) ? $zones[$key] : [];
+            // Форма показывает все места разом: решение принято о каждом.
+            $input['known'] = array_keys(self::PLACES);
+            $clean[$key] = self::normalize($key, $input);
         }
         Setting::set(self::SETTING, json_encode($clean, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR));
     }
@@ -197,12 +210,19 @@ final class PortalAds
         // (запись старше настройки) — умолчание зоны; пустой список законен
         // и значит «нигде», форма шлёт для этого пустой маркер.
         $places = self::ZONES[$key]['places'];
-        $zone['pages'] = array_key_exists('pages', $input) && is_array($input['pages'])
-            ? array_values(array_filter(
+        $default = self::ZONES[$key]['default'];
+        if (array_key_exists('pages', $input) && is_array($input['pages'])) {
+            // Место, о котором запись ещё не знала, — по умолчанию зоны.
+            $known = is_array($input['known'] ?? null) ? $input['known'] : self::LEGACY_PLACES;
+            $zone['pages'] = array_values(array_filter(
                 array_keys($places),
                 static fn (string $place): bool => in_array($place, $input['pages'], true)
-            ))
-            : self::ZONES[$key]['default'];
+                    || (!in_array($place, $known, true) && in_array($place, $default, true))
+            ));
+        } else {
+            $zone['pages'] = $default;
+        }
+        $zone['known'] = array_keys(self::PLACES);
         $rotate = $input['rotate'] ?? 'load';
         $zone['rotate'] = is_string($rotate) && isset(self::ROTATIONS[$rotate]) ? $rotate : 'load';
         $interval = is_numeric($input['interval'] ?? null) ? (int) $input['interval'] : self::INTERVAL_DEFAULT;
