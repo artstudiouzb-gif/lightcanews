@@ -114,7 +114,9 @@ foreach (Language::site() as $language) {
             // Выбранная посетителем письменность главнее умолчания сайта.
             return $code === 'uz' && \App\Core\UzCyrillic::enabled() ? '/script/' . $uzScript . '?to=' . rawurlencode($href) : $href;
         })($code),
-        // Подпись узбекского — в той письменности, в которой он откроется.
+        // Подпись узбекского — в той письменности, в которой он откроется. Подписи
+// печатаются с data-no-translit: «Eng» и «Рус» на кириллической странице
+// иначе становились «Энг», а узбекская уже в нужной письменности.
         'label' => $code === 'uz' && $uzScript === 'cyrl' ? \App\Core\UzCyrillic::text(Language::shortLabel($language)) : Language::shortLabel($language),
         'current' => $code === $currentLang,
     ];
@@ -273,10 +275,10 @@ $pageCssUrls = \App\Core\CustomAssetHelper::resolveCssUrls((string) $page['custo
                 <?php endif; ?>
                 <?php if ($hdrShow('show_lang') && count($langLinks) > 1): ?>
                 <details class="pt-lang">
-                    <summary class="pt-btn" aria-label="<?= htmlspecialchars(t('Язык'), ENT_QUOTES) ?>"><?= htmlspecialchars($currentLangLabel, ENT_QUOTES) ?><svg class="pt-btn__chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></summary>
+                    <summary class="pt-btn" aria-label="<?= htmlspecialchars(t('Язык'), ENT_QUOTES) ?>"><span data-no-translit><?= htmlspecialchars($currentLangLabel, ENT_QUOTES) ?></span><svg class="pt-btn__chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></summary>
                     <ul class="pt-lang__menu">
                         <?php foreach ($langLinks as $langLink): ?>
-                            <li><a href="<?= htmlspecialchars($langLink['url'], ENT_QUOTES) ?>" hreflang="<?= htmlspecialchars($langLink['code'], ENT_QUOTES) ?>"<?= $langLink['current'] ? ' aria-current="true"' : '' ?>><?= htmlspecialchars($langLink['label'], ENT_QUOTES) ?></a></li>
+                            <li><a href="<?= htmlspecialchars($langLink['url'], ENT_QUOTES) ?>" hreflang="<?= htmlspecialchars($langLink['code'], ENT_QUOTES) ?>"<?= $langLink['current'] ? ' aria-current="true"' : '' ?> data-no-translit><?= htmlspecialchars($langLink['label'], ENT_QUOTES) ?></a></li>
                         <?php endforeach; ?>
                         <?php if ($scriptLink !== null): ?>
                             <li><a href="<?= htmlspecialchars($scriptLink['url'], ENT_QUOTES) ?>" rel="nofollow" data-no-translit><?= htmlspecialchars($scriptLink['label'], ENT_QUOTES) ?></a></li>
@@ -285,9 +287,8 @@ $pageCssUrls = \App\Core\CustomAssetHelper::resolveCssUrls((string) $page['custo
                 </details>
                 <?php endif; ?>
                 <?php if ($hdrShow('show_search')): ?>
-                <a class="pt-btn pt-btn--search" href="<?= htmlspecialchars(Locale::url('search'), ENT_QUOTES) ?>" data-pt-search aria-label="<?= htmlspecialchars(t('Поиск по сайту'), ENT_QUOTES) ?>">
+                <a class="pt-btn pt-btn--icon pt-btn--search" href="<?= htmlspecialchars(Locale::url('search'), ENT_QUOTES) ?>" data-pt-search aria-label="<?= htmlspecialchars(t('Поиск по сайту'), ENT_QUOTES) ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-                    <span><?= htmlspecialchars(t('Поиск'), ENT_QUOTES) ?></span>
                 </a>
                 <?php endif; ?>
                 <?php if ($hdrShow('show_a11y')): ?>

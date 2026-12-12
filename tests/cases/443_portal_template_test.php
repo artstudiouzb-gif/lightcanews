@@ -711,3 +711,38 @@ test('Портал: «Размер иконки» пункта меню дохо
     assert_contains('.pt-nav__icon--s26{--menu-icon-size:26px}', \App\Core\Portal\PortalMenu::sizeCss($items));
     assert_same('', \App\Core\Portal\PortalMenu::sizeCss([['iconSize' => 0, 'children' => []]]), 'без размеров — без правил');
 });
+
+test('Портал: пункт меню «Рубрика новостей» ведёт в ленту раздела на языке меню (БД)', function (): void {
+    ensure_test_db();
+    $slug = 'menu-rubric-' . bin2hex(random_bytes(3));
+    \App\Models\NewsCategory::create('Аналитика', $slug);
+    $item = ['url_type' => 'news_category', 'url_value' => $slug];
+    assert_same('/rubric/' . $slug, \App\Models\MenuItem::resolveUrl($item, 'ru'));
+    assert_same('/uz/rubric/' . $slug, \App\Models\MenuItem::resolveUrl($item, 'uz'));
+    assert_same('/news', \App\Models\MenuItem::resolveUrl(['url_type' => 'news_category', 'url_value' => 'net-takoy'], 'ru'), 'удалённая рубрика — общая лента, а не 404');
+
+    \App\Models\MenuItem::create([
+        'lang' => 'ru', 'title' => 'Аналитика', 'url_type' => 'news_category', 'url_value' => $slug, 'is_active' => 1, 'sort_order' => 1,
+    ]);
+    $items = \App\Core\Portal\PortalMenu::items('ru', static fn (): bool => false);
+    $hit = array_values(array_filter($items, static fn (array $i): bool => $i['url'] === '/rubric/' . $slug));
+    assert_same(1, count($hit), 'пункт рубрики попадает в шапку портала');
+});
+
+test('Портал: в шапке поиск — одна иконка, подписи языков не уходят в кириллицу (БД)', function (): void {
+    ensure_test_db();
+    $_SERVER['REQUEST_URI'] = '/catalog/meropriyatiya';
+    $_GET = [];
+    $html = render_view('app/Views/portal/catalog.php', portal_event_type() + [
+        'entries' => [], 'q' => '', 'sort' => 'new', 'page' => 1, 'pages' => 1, 'total' => 0, 'hasDeadline' => false,
+    ]);
+    assert_same(1, preg_match('#<a class="pt-btn pt-btn--icon pt-btn--search"[^>]*>(.*?)</a>#s', $html, $m));
+    assert_same('', trim(strip_tags($m[1])), 'у кнопки поиска нет подписи — только иконка');
+    assert_contains('aria-label="Поиск по сайту"', $m[0]);
+    if (count(\App\Models\Language::active()) > 1) {
+        assert_same(1, preg_match('#<ul class="pt-lang__menu">(.*?)</ul>#s', $html, $m));
+        assert_same(0, preg_match('#<a (?![^>]*data-no-translit)[^>]*>#', $m[1]), 'каждая подпись языка — data-no-translit');
+        assert_same($m[1], \App\Core\UzCyrillic::html($m[1]), 'на кириллической странице «Eng» остаётся «Eng»');
+    }
+    assert_same('<a data-no-translit>Eng</a>', \App\Core\UzCyrillic::html('<a data-no-translit>Eng</a>'));
+});
