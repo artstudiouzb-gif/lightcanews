@@ -935,7 +935,7 @@ CREATE TABLE IF NOT EXISTS content_entry_translations (
 -- Стартовые публичные типы контента государственного сайта (редактируемы)
 -- ---------------------------------------------------------------------------
 INSERT IGNORE INTO content_types (slug, name, description, icon, has_translations, is_public, created_at) VALUES
-    ('documenty', 'Документы', 'Официальные документы, приказы и постановления', 'file-text', 1, 1, NOW()),
+    ('research',  'Исследования и аналитика', 'Научные статьи, аналитические обзоры и исследования лёгкой промышленности', 'microscope', 1, 1, NOW()),
     ('vakansii',  'Вакансии',  'Открытые вакансии организации', 'briefcase', 1, 1, NOW()),
     ('tendery',   'Тендеры',   'Актуальные тендеры и закупки', 'gavel', 1, 1, NOW());
 
@@ -943,11 +943,18 @@ INSERT INTO content_type_fields (type_id, name, label, field_type, required, sor
 SELECT t.id, f.name, f.label, f.field_type, f.required, f.sort_order, NOW()
 FROM content_types t
 JOIN (
-    SELECT 'documenty' AS slug, 'doc_number' AS name, 'Номер документа' AS label, 'text' AS field_type, 0 AS required, 0 AS sort_order
-    UNION ALL SELECT 'documenty', 'doc_date',  'Дата',              'date',     0, 1
-    UNION ALL SELECT 'documenty', 'category',  'Категория',         'text',     0, 2
-    UNION ALL SELECT 'documenty', 'summary',   'Краткое описание',  'textarea', 0, 3
-    UNION ALL SELECT 'documenty', 'file',      'Файл документа',    'file',     1, 4
+    SELECT 'research' AS slug, 'authors' AS name, 'Авторы' AS label, 'text' AS field_type, 0 AS required, 0 AS sort_order
+    UNION ALL SELECT 'research',  'affiliation','Организация',      'text',     0, 1
+    UNION ALL SELECT 'research',  'category',  'Тип материала',     'text',     0, 2
+    UNION ALL SELECT 'research',  'doc_date',  'Дата публикации',   'date',     0, 3
+    UNION ALL SELECT 'research',  'journal',   'Издание',           'text',     0, 4
+    UNION ALL SELECT 'research',  'doc_number','Выходные данные',   'text',     0, 5
+    UNION ALL SELECT 'research',  'doi',       'DOI',               'text',     0, 6
+    UNION ALL SELECT 'research',  'keywords',  'Ключевые слова',    'text',     0, 7
+    UNION ALL SELECT 'research',  'summary',   'Аннотация',         'textarea', 0, 8
+    UNION ALL SELECT 'research',  'content',   'Текст',             'textarea', 0, 9
+    UNION ALL SELECT 'research',  'banner_image','Обложка',         'image',    0, 10
+    UNION ALL SELECT 'research',  'file',      'Полный текст (PDF)','file',     0, 11
     UNION ALL SELECT 'vakansii',  'department','Отдел',             'text',     0, 0
     UNION ALL SELECT 'vakansii',  'salary',    'Зарплата',          'text',     0, 1
     UNION ALL SELECT 'vakansii',  'deadline',  'Приём заявок до',   'date',     0, 2
@@ -1271,6 +1278,7 @@ INSERT INTO migrations (filename) VALUES
     ('2026_11_15_news_partner.sql'),
     ('2026_11_15_portal_prototype_fields.sql'),
     ('2026_12_12_event_end_date.sql'),
+    ('2026_12_13_research_catalog.sql'),
     ('2026_12_14_menu_news_category.sql')
 ON DUPLICATE KEY UPDATE filename = filename;
 

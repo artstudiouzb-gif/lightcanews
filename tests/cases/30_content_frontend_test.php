@@ -34,7 +34,7 @@ test('ContentFields::displayValue безопасно рендерит по ти�
 test('ContentType::allPublic содержит стартовые госразделы, скрытые исключены (БД)', function () {
     ensure_test_db();
     $slugs = array_map(static fn ($t) => $t['slug'], ContentType::allPublic());
-    foreach (['documenty', 'vakansii', 'tendery'] as $slug) {
+    foreach (['research', 'vakansii', 'tendery'] as $slug) {
         assert_true(in_array($slug, $slugs, true), "публичный тип {$slug} присутствует");
     }
 
@@ -49,7 +49,7 @@ test('ContentType::allPublic содержит стартовые госразд�
 test('ContentEntry::forTypePublic — пагинация, поиск и сортировка (БД)', function () {
     ensure_test_db();
     $pdo = \App\Core\Database::pdo();
-    $type = ContentType::findBySlug('documenty');
+    $type = ContentType::findBySlug('research');
     $tid = (int) $type['id'];
     $pdo->prepare('DELETE FROM content_entries WHERE type_id = :t')->execute([':t' => $tid]);
 
@@ -74,10 +74,50 @@ test('ContentEntry::forTypePublic — пагинация, поиск и сорт
 
 test('Стартовые госразделы имеют ожидаемые поля (БД)', function () {
     ensure_test_db();
-    $doc = ContentType::findBySlug('documenty');
-    assert_true($doc !== null, 'тип Документы существует');
+    $doc = ContentType::findBySlug('research');
+    assert_true($doc !== null, 'тип «Исследования и аналитика» существует');
+    assert_same(null, ContentType::findBySlug('documenty'), 'прежний slug «Документов» занят быть не должен — по нему идёт 301');
     $names = array_map(static fn ($f) => $f['name'], ContentType::fields((int) $doc['id']));
-    foreach (['doc_number', 'doc_date', 'category', 'summary', 'file'] as $n) {
+    foreach (['authors', 'affiliation', 'category', 'doc_date', 'journal', 'doc_number', 'doi', 'keywords', 'summary', 'content', 'banner_image', 'file'] as $n) {
         assert_true(in_array($n, $names, true), "поле {$n} присутствует");
     }
+});
+
+test('Research: авторы, ключевые слова и DOI разбираются как в редакции', function () {
+    $r = \App\Core\Research::class;
+    assert_same(['Иванов И. И.', 'Петров П. П.'], $r::authors('Иванов И. И., Петров П. П.'));
+    assert_same(['Smith, J.', 'Doe, A.'], $r::authors("Smith, J.;\n Doe, A."), 'с «;» запятая — часть имени');
+    assert_same([], $r::authors(''));
+    assert_same(['хлопок', 'пряжа'], $r::keywords('хлопок, пряжа; хлопок'));
+    assert_same('10.1000/xyz-1', $r::doi('https://doi.org/10.1000/xyz-1'));
+    assert_same('10.1000/xyz-1', $r::doi('doi: 10.1000/xyz-1'));
+    assert_same('', $r::doi('javascript:alert(1)'), 'не DOI — не ссылка');
+    assert_same(
+        'Аналитический отдел. Рынок пряжи. — 2026. — URL: https://x.uz/r.',
+        $r::citation('Рынок пряжи', ['authors' => 'Аналитический отдел', 'doc_date' => '2026-10-02'], 'https://x.uz/r'),
+        'без издания — адрес страницы'
+    );
+});
+
+test('ContentEntry: фильтр списка по значению поля и набор значений (БД)', function () {
+    ensure_test_db();
+    $tid = (int) ContentType::findBySlug('research')['id'];
+    \App\Core\Database::pdo()->prepare('DELETE FROM content_entries WHERE type_id = :t')->execute([':t' => $tid]);
+    ContentEntry::create($tid, 'Статья 1', 'r-1', 'published', ['category' => 'Научная статья']);
+    ContentEntry::create($tid, 'Статья 2', 'r-2', 'published', ['category' => 'Научная статья']);
+    ContentEntry::create($tid, 'Обзор', 'r-3', 'published', ['category' => 'Аналитика']);
+    ContentEntry::create($tid, 'Черновик', 'r-4', 'draft', ['category' => 'Черновики']);
+
+    assert_same(['Научная статья', 'Аналитика'], ContentEntry::publicFieldValues($tid, 'category'), 'частые первыми, черновик не в счёт');
+    assert_same(1, ContentEntry::countTypePublic($tid, '', null, ['category' => 'Аналитика']));
+    $rows = ContentEntry::forTypePublic($tid, '', 'new', 12, 0, null, ['category' => 'Научная статья']);
+    assert_same(2, count($rows));
+    assert_same([], ContentEntry::publicFieldValues($tid, "category') OR 1=1 -- "), 'имя поля — только [a-z0-9_]');
+
+    // На языке перевода значения — из перевода: фильтр предлагает то, что видно на странице.
+    $id = (int) ContentEntry::findPublishedBySlug($tid, 'r-3')['id'];
+    ContentEntry::upsertTranslation($id, 'uz', 'Sharh', ['category' => 'Tahlil']);
+    assert_same(['Tahlil'], ContentEntry::publicFieldValues($tid, 'category', 'uz'));
+    assert_same(1, ContentEntry::countTypePublic($tid, '', 'uz', ['category' => 'Tahlil']));
+    assert_same(0, ContentEntry::countTypePublic($tid, '', 'uz', ['category' => 'Аналитика']));
 });
