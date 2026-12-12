@@ -161,33 +161,15 @@ final class ContentController
         $page = min($page, $pages);
         $offset = ($page - 1) * $perPage;
 
-        // Тип с дедлайном (вакансии/тендеры) — помечаем просроченные как «архив».
-        $deadlineField = null;
-        foreach ($fields as $f) {
-            if ($f['field_type'] === 'date' && in_array($f['name'], ['deadline', 'end_date'], true)) {
-                $deadlineField = $f['name'];
-                break;
-            }
-        }
-
-        // Мероприятия уходят в архив после последнего дня срока.
-        $isEvents = false;
-        foreach ($fields as $f) {
-            if ($f['field_type'] === 'date' && $f['name'] === \App\Core\EventDates::START) {
-                $isEvents = true;
-                break;
-            }
-        }
+        // Архив: вакансия — после дедлайна, мероприятие — после последнего дня.
+        $layout = \App\Core\CatalogCards::layout($type, $fields);
+        $deadlineField = $layout['deadline'];
         $today = \App\Core\DateFormatter::format(time(), 'Y-m-d');
 
         $entries = [];
         foreach (ContentEntry::forTypePublic((int) $type['id'], $q, $sort, $perPage, $offset, $lang, $match) as $entry) {
             $entry['data'] = json_decode((string) $entry['data'], true) ?: [];
-            $entry['is_archived'] = $isEvents && \App\Core\EventDates::isPast($entry['data'], $today);
-            if ($deadlineField !== null && !empty($entry['data'][$deadlineField])) {
-                $ts = strtotime((string) $entry['data'][$deadlineField]);
-                $entry['is_archived'] = $ts !== false && $ts < strtotime('today');
-            }
+            $entry['is_archived'] = \App\Core\CatalogCards::isArchived($entry['data'], $layout, $today);
             $entries[] = $entry;
         }
 

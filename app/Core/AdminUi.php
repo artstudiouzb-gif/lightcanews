@@ -57,7 +57,7 @@ final class AdminUi
             'embed' => 'app-window', 'instagram_feed' => 'brand-instagram', 'html' => 'code',
             'cards_grid' => 'layout-grid', 'icon_text' => 'phone', 'contact_cards' => 'address-book',
             'faq' => 'help-circle', 'testimonials' => 'quote', 'stages' => 'timeline',
-            'partners' => 'heart-handshake', 'docs_list' => 'file-download',
+            'partners' => 'heart-handshake', 'docs_list' => 'file-download', 'catalog_feed' => 'books',
             'hero' => 'presentation', 'cta' => 'speakerphone', 'buttons' => 'hand-click',
             'subscribe' => 'mail', 'form' => 'forms',
             'counters' => 'number-123', 'chart' => 'chart-bar', 'table' => 'table', 'map_point' => 'map-pin',

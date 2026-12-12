@@ -26,7 +26,7 @@ final class SectionHead
      * @var list<string>
      */
     public const DECORATED_TYPES = [
-        'cards_grid', 'chart', 'collage', 'contact_cards', 'counters', 'docs_list', 'embed', 'faq',
+        'cards_grid', 'catalog_feed', 'chart', 'collage', 'contact_cards', 'counters', 'docs_list', 'embed', 'faq',
         'icon_text', 'image', 'instagram_feed', 'map_point', 'media_gallery', 'news_docs',
         'news_feature', 'news_front', 'news_latest', 'partners', 'slider',
         'stages', 'table', 'testimonials',
