@@ -935,6 +935,18 @@ body.pt.has-admin-bar .pt-mast { top: 38px; }
 .pt-catcard__kind { justify-self: start; color: var(--link); font-size: .76rem; font-weight: 800; }
 .pt-catcard__authors { margin: 0; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
 .pt-catcard__pdf { justify-self: start; padding: 1px 6px; border: 1px solid var(--rule); border-radius: var(--r); color: var(--ink-3); font-size: .7rem; font-weight: 800; }
+/* Блок «Записи каталога»: тот же список раздела строками или сеткой карточек.
+   В сетке кадр встаёт над текстом во всю ширину карточки, плитка даты — рядом с текстом. */
+.pt-catfeed .pt-cat__list { max-width: none; }
+.pt-catfeed--grid .pt-cat__list { --catfeed-cols: 3; display: grid; grid-template-columns: repeat(var(--catfeed-cols), minmax(0, 1fr)); gap: 0 28px; }
+.pt-catfeed--cols-2 .pt-cat__list { --catfeed-cols: 2; }
+.pt-catfeed--cols-4 .pt-cat__list { --catfeed-cols: 4; }
+.pt-catfeed--grid .pt-catcard,
+.pt-catfeed--grid .pt-catcard:has(.pt-catcard__media) { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.pt-catfeed--grid .pt-catcard--event,
+.pt-catfeed--grid .pt-catcard--event:has(.pt-catcard__media) { grid-template-columns: 64px minmax(0, 1fr); }
+.pt-catfeed--grid .pt-catcard__media { grid-column: 1 / -1; grid-row: 1; }
+.pt-catfeed .pt-catcard__title { font-size: 1.05rem; }
 .pt-entry__authors { margin: -6px 0 10px; color: var(--ink); font-weight: 700; }
 .pt-entry__authors span { display: block; color: var(--ink-3); font-weight: 500; font-size: .9rem; }
 .pt-entry__keywords { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
@@ -959,7 +971,11 @@ body.pt.has-admin-bar .pt-mast { top: 38px; }
 .pt-cal__event { display: block; margin-top: 3px; padding: 2px 6px; border-radius: var(--r); background: var(--brand-soft); color: var(--link); font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pt-cal__event:hover { text-decoration: underline; }
 .pt-cal__month { margin-top: 30px; }
+@media (max-width: 900px) {
+    .pt-catfeed--grid .pt-cat__list { --catfeed-cols: 2; }
+}
 @media (max-width: 720px) {
+    .pt-catfeed--grid .pt-cat__list { --catfeed-cols: 1; }
     .pt-catcard:has(.pt-catcard__media) { grid-template-columns: minmax(0, 1fr); }
     .pt-catcard--event, .pt-catcard--event:has(.pt-catcard__media) { grid-template-columns: 64px minmax(0, 1fr); }
     .pt-catcard__media { display: none; }

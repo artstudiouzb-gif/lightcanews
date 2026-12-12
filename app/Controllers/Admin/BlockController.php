@@ -697,6 +697,14 @@ final class BlockController
                 return \App\Core\BlockData\ButtonsBlockNormalizer::normalize($_POST, $locale);
             case 'counters':
                 return CountersBlockNormalizer::normalize($_POST, $locale);
+            case 'catalog_feed':
+                // Раздел — запись в БД: чужой или удалённый id сохраняется нулём,
+                // и форма просит выбрать раздел заново.
+                $catalogTypeId = max(0, (int) ($_POST['type_id'] ?? 0));
+                return array_merge(
+                    BlockFieldSchema::normalize('catalog_feed', $_POST, $locale),
+                    ['type_id' => $catalogTypeId > 0 && \App\Models\ContentType::findById($catalogTypeId) !== null ? $catalogTypeId : 0]
+                );
             case 'news_latest':
                 return array_merge(
                     BlockFieldSchema::normalize('news_latest', $_POST, $locale),

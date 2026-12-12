@@ -174,6 +174,7 @@ return [
     'Проекты ещё не опубликованы.' => 'No projects published yet.',
     'По вашему запросу ничего не найдено.' => 'Nothing found for your query.',
     'В этом разделе пока нет опубликованных записей.' => 'There are no published entries in this section yet.',
+    'Ближайших мероприятий пока нет.' => 'There are no upcoming events yet.',
     'Найдено:' => 'Found:',
     'По алфавиту' => 'Alphabetically',
     'По дате' => 'By date',
