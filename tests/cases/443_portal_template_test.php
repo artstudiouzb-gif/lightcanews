@@ -696,3 +696,18 @@ test('Портал: календарь — многодневное в кажд�
     assert_contains('href="/calendar?m=2026-08"', $html);
     assert_not_contains('public.min.css', $html);
 });
+
+test('Портал: «Размер иконки» пункта меню доходит до шапки (БД)', function (): void {
+    ensure_test_db();
+    \App\Models\MenuItem::create([
+        'lang' => 'ru', 'title' => 'Выставки', 'icon_svg' => 'calendar', 'icon_size' => 26,
+        'url_type' => 'custom', 'url_value' => '/expo', 'is_active' => 1, 'sort_order' => 1,
+    ]);
+    $items = \App\Core\Portal\PortalMenu::items('ru', static fn (): bool => false);
+    $expo = array_values(array_filter($items, static fn (array $i): bool => $i['title'] === 'Выставки'))[0] ?? null;
+    assert_true($expo !== null);
+    assert_same(26, $expo['iconSize']);
+    assert_contains('pt-nav__icon--s26', $expo['icon']);
+    assert_contains('.pt-nav__icon--s26{--menu-icon-size:26px}', \App\Core\Portal\PortalMenu::sizeCss($items));
+    assert_same('', \App\Core\Portal\PortalMenu::sizeCss([['iconSize' => 0, 'children' => []]]), 'без размеров — без правил');
+});

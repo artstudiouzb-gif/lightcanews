@@ -158,7 +158,7 @@ $heightSelect = function (string $name, string $current): string {
         <div class="admin-tab-content<?= $isPortal ? ' is-active' : '' ?>" id="tab-hdr-portal" role="tabpanel" aria-labelledby="hdr-tab-portal">
             <div class="header-builder__group form-card">
                 <h3>Вид шапки</h3>
-                <p class="form-hint">«Портал» — плашка логотипа на кромке шапки, рубрики из основного меню и полоса стран. Остальные настройки этой страницы относятся к классическому виду.</p>
+                <p class="form-hint">«Портал» — плашка логотипа на кромке шапки, полоса меню (рубрики новостей или основное меню — поле «Меню шапки») и полоса стран. Остальные настройки этой страницы относятся к классическому виду.</p>
                 <div class="hdr-card-grid">
                     <label class="hdr-select-card <?= $hvariant === 'portal' ? 'is-selected' : '' ?>">
                         <input type="radio" name="header_variant" value="portal" <?= $hvariant === 'portal' ? 'checked' : '' ?>>
@@ -200,6 +200,7 @@ $heightSelect = function (string $name, string $current): string {
                             <option value="<?= $navKey ?>"<?= ($portalCfg['nav'] ?? 'rubrics') === $navKey ? ' selected' : '' ?>><?= htmlspecialchars($navLabel, ENT_QUOTES) ?></option>
                         <?php endforeach; ?>
                     </select>
+                    <span class="form-hint">«Рубрики новостей» — разделы из «Категорий новостей». «Основное меню» — пункты раздела <a href="/admin/menu">«Меню»</a> на языке страницы: порядок, подпункты, мега-меню, иконки и их размер, метки. Стили меню на остальных вкладках действуют только в классическом виде.</span>
                 </div>
                 <div class="form-field">
                     <label for="portal_weather_city">Город погоды</label>
