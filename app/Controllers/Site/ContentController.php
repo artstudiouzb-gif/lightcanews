@@ -128,10 +128,20 @@ final class ContentController
             }
         }
 
+        // Мероприятия уходят в архив после последнего дня срока.
+        $isEvents = false;
+        foreach ($fields as $f) {
+            if ($f['field_type'] === 'date' && $f['name'] === \App\Core\EventDates::START) {
+                $isEvents = true;
+                break;
+            }
+        }
+        $today = \App\Core\DateFormatter::format(time(), 'Y-m-d');
+
         $entries = [];
         foreach (ContentEntry::forTypePublic((int) $type['id'], $q, $sort, $perPage, $offset, $lang) as $entry) {
             $entry['data'] = json_decode((string) $entry['data'], true) ?: [];
-            $entry['is_archived'] = false;
+            $entry['is_archived'] = $isEvents && \App\Core\EventDates::isPast($entry['data'], $today);
             if ($deadlineField !== null && !empty($entry['data'][$deadlineField])) {
                 $ts = strtotime((string) $entry['data'][$deadlineField]);
                 $entry['is_archived'] = $ts !== false && $ts < strtotime('today');

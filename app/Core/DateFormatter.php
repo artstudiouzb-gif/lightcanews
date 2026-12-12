@@ -47,6 +47,14 @@ final class DateFormatter
         };
     }
 
+    /** Месяц в родительном падеже («сентября»; у uz/en — обычная форма). */
+    public static function monthGenitive(int $month, string $lang = 'ru'): string
+    {
+        $months = self::MONTHS[$lang] ?? self::MONTHS['ru'];
+
+        return $months[$month] ?? '';
+    }
+
     /** Короткая дата «09.07.2026» в ташкентском времени. */
     public static function short(string|int $date): string
     {

@@ -93,26 +93,28 @@ final class CalendarGrid
     }
 
     /**
-     * Группирует записи по дате из JSON-поля данных.
+     * Группирует записи по дням месяца из JSON-поля данных. С `$endField`
+     * многодневная запись попадает в каждый свой день внутри месяца
+     * (срок разбирает `EventDates::range`: пустой или неверный конец — один
+     * день).
      *
      * @param array<int, array<string, mixed>> $entries записи content_entries
      * @return array<string, array<int, array<string, mixed>>> 'Y-m-d' => записи
      */
-    public static function groupByDate(array $entries, string $fieldName, int $year, int $month): array
+    public static function groupByDate(array $entries, string $fieldName, int $year, int $month, ?string $endField = null): array
     {
-        $prefix = sprintf('%04d-%02d-', $year, $month);
         $grouped = [];
         foreach ($entries as $entry) {
             $data = is_array($entry['data'] ?? null)
                 ? $entry['data']
                 : (json_decode((string) ($entry['data'] ?? ''), true) ?: []);
-            $date = trim((string) ($data[$fieldName] ?? ''));
-            if ($date === '' || preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            $range = EventDates::range($data, $fieldName, $endField);
+            if ($range === null) {
                 continue;
             }
-            if (str_starts_with($date, $prefix)) {
-                $entry['data'] = $data;
-                $grouped[$date][] = $entry;
+            $entry['data'] = $data;
+            foreach (EventDates::daysInMonth($range[0], $range[1], $year, $month) as $day) {
+                $grouped[$day][] = $entry;
             }
         }
         ksort($grouped);

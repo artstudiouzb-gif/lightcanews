@@ -205,6 +205,8 @@ return [
     'Описание' => 'Description',
     'Тендерная документация' => 'Tender documentation',
     'Дата проведения' => 'Event date',
+    'Дата окончания' => 'End date',
+    'Даты проведения' => 'Event dates',
     'Время' => 'Time',
     'Место проведения' => 'Venue',
     'Подпишитесь на новости Агентства' => 'Subscribe to the Agency’s news',
