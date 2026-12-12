@@ -471,8 +471,10 @@ final class Uploader
             // прямо с телефона — 4000–6000px). WebP-варианты уже созданы выше;
             // уменьшённый оригинал экономит вес страниц и место на диске, при
             // этом работает и там, где картинка задаётся через CSS background.
+            // Выключенное «Сжатие фотографий» оставляет оригинал как есть:
+            // уменьшение пережимает JPEG, и вернуть исходник потом нечем.
             $maxW = self::originalMaxWidth();
-            if ($downscaleOriginal && $width > $maxW) {
+            if ($downscaleOriginal && $width > $maxW && \App\Core\Media::compressionEnabled()) {
                 $newH = max(1, (int) round($height * ($maxW / $width)));
                 $down = imagecreatetruecolor($maxW, $newH);
                 if ($type === IMAGETYPE_PNG) {
