@@ -27,7 +27,7 @@ final class PortalMenu
 
     /**
      * @return list<array{title:string, url:string, current:bool, icon:string,
-     *     iconOnly:bool, badge:?array{text:string, color:string, pos:string},
+     *     iconOnly:bool, iconSize:int, badge:?array{text:string, color:string, pos:string},
      *     cols:int, children:list<array<string, mixed>>}>
      */
     public static function items(string $lang, callable $isCurrent): array
@@ -79,7 +79,7 @@ final class PortalMenu
     /**
      * @param array<string, mixed> $row
      * @return array{title:string, url:string, current:bool, icon:string,
-     *     iconOnly:bool, badge:?array{text:string, color:string, pos:string},
+     *     iconOnly:bool, iconSize:int, badge:?array{text:string, color:string, pos:string},
      *     cols:int, children:list<array<string, mixed>>}
      */
     private static function entry(array $row, string $lang, callable $isCurrent): array
@@ -94,6 +94,7 @@ final class PortalMenu
             'current' => (bool) $isCurrent($url),
             'icon' => $icon,
             'iconOnly' => $icon !== '' && !empty($row['hide_title']),
+            'iconSize' => $icon === '' ? 0 : MenuItem::cleanIconSize($row['icon_size'] ?? 0),
             'badge' => $badgeText === null ? null : [
                 'text' => $badgeText,
                 'color' => MenuItem::cleanBadgeColor($row['badge_color'] ?? null),
@@ -113,18 +114,47 @@ final class PortalMenu
      */
     private static function icon(array $row): string
     {
+        // «Размер иконки» из раздела «Меню»: класс, а величину объявляет
+        // sizeCss() — инлайн-стиль публичная CSP не пропустит.
+        $size = MenuItem::cleanIconSize($row['icon_size'] ?? 0);
+        $wrap = '<span class="pt-nav__icon' . ($size > 0 ? ' pt-nav__icon--s' . $size : '') . '" aria-hidden="true">';
         $image = MenuItem::cleanIconImage($row['icon_image'] ?? null);
         if ($image !== null) {
             $light = MenuItem::cleanIconImage($row['icon_image_light'] ?? null);
             $img = static fn (string $src, string $mod): string => '<img class="pt-nav__img' . $mod . '" src="'
-                . htmlspecialchars($src, ENT_QUOTES) . '" alt="" height="18" decoding="async">';
+                . htmlspecialchars($src, ENT_QUOTES) . '" alt="" height="' . ($size > 0 ? $size : 18) . '" decoding="async">';
 
-            return '<span class="pt-nav__icon" aria-hidden="true">' . $img($image, $light !== null ? ' pt-nav__img--std' : '')
+            return $wrap . $img($image, $light !== null ? ' pt-nav__img--std' : '')
                 . ($light !== null ? $img($light, ' pt-nav__img--light') : '') . '</span>';
         }
         $name = Icon::cleanName($row['icon_svg'] ?? '');
 
-        return $name === '' ? '' : '<span class="pt-nav__icon" aria-hidden="true">' . Icon::render($name, 18) . '</span>';
+        return $name === '' ? '' : $wrap . Icon::render($name, $size > 0 ? $size : 18) . '</span>';
+    }
+
+    /**
+     * CSS размеров иконок, заданных у пунктов: по правилу на размер.
+     *
+     * @param list<array<string, mixed>> $items результат items()
+     */
+    public static function sizeCss(array $items): string
+    {
+        $sizes = [];
+        foreach ($items as $item) {
+            foreach (array_merge([$item], (array) ($item['children'] ?? [])) as $entry) {
+                $size = (int) ($entry['iconSize'] ?? 0);
+                if ($size > 0) {
+                    $sizes[$size] = true;
+                }
+            }
+        }
+        ksort($sizes);
+        $css = '';
+        foreach (array_keys($sizes) as $size) {
+            $css .= '.pt-nav__icon--s' . $size . '{--menu-icon-size:' . $size . "px}\n";
+        }
+
+        return $css;
     }
 
     /**

@@ -145,7 +145,8 @@ body.pt { margin: 0; background: var(--ground); color: var(--ink); font-family: 
 .pt-nav__item.is-open > .pt-nav__toggle svg { transform: rotate(180deg); }
 .pt-nav__toggle:focus-visible { outline: 2px solid var(--link); outline-offset: -2px; }
 .pt-nav__icon { display: inline-flex; color: var(--link); }
-.pt-nav__icon svg, .pt-nav__img { width: 18px; height: 18px; object-fit: contain; }
+.pt-nav__icon svg { width: var(--menu-icon-size, 18px); height: var(--menu-icon-size, 18px); }
+.pt-nav__img { width: auto; height: var(--menu-icon-size, 18px); object-fit: contain; }
 .pt-nav__img--light { display: none; }
 :root[data-theme="dark"] .pt-nav__img--light { display: inline; }
 :root[data-theme="dark"] .pt-nav__img--std { display: none; }

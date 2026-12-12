@@ -309,6 +309,15 @@ foreach ($groups as $group) {
 }
 ?>
 
+<?php
+// Шапка портала по умолчанию выводит рубрики новостей, а не это меню:
+// без предупреждения правки здесь выглядят так, будто не сохраняются.
+$portalHeader = \App\Core\HeaderConfig::get();
+$portalNav = (string) ($portalHeader['portal']['nav'] ?? 'rubrics');
+?>
+<?php if (\App\Core\Portal\Portal::enabled() && $portalNav === 'rubrics'): ?>
+    <div class="alert alert--warning">Шапка портала сейчас показывает рубрики новостей, а не это меню. Чтобы вывести его, выберите «Основное меню» в <a href="/admin/header">«Шапка сайта» → «Меню шапки»</a>.</div>
+<?php endif; ?>
 <div class="menu-builder" data-menu-builder>
     <header class="menu-builder__toolbar">
         <div class="menu-lang-tabs" role="tablist" aria-label="Язык меню">
