@@ -191,7 +191,7 @@ $portalWrap = \App\Core\DesignSettings::containerWidth();
 $portalFeed = \App\Core\DesignSettings::portalFeedWidth();
 $logoPlate = \App\Core\DesignSettings::logoPlate();
 ?>
-<style>:root{--brand:<?= $brand ?>;--brand-deep:<?= $brandDeep ?>;--wrap:<?= htmlspecialchars($portalWrap, ENT_QUOTES) ?><?= $portalFeed !== '' ? ';--pt-feed-w:' . htmlspecialchars($portalFeed, ENT_QUOTES) : '' ?><?= $logoPlate !== '' ? ';--logo-plate:' . $logoPlate : '' ?>}</style>
+<style>:root{--brand:<?= $brand ?>;--brand-deep:<?= $brandDeep ?>;--wrap:<?= htmlspecialchars($portalWrap, ENT_QUOTES) ?><?= $portalFeed !== '' ? ';--pt-feed-w:' . htmlspecialchars($portalFeed, ENT_QUOTES) : '' ?><?= $logoPlate !== '' ? ';--logo-plate:' . $logoPlate : '' ?>}<?= \App\Core\Portal\PortalMenu::sizeCss($hdrMenu) ?></style>
 <?php if (!empty($portalBlocks)): ?>
 <?php // Страница из блоков конструктора: свои стили блоков портала, затем
       // собственные файлы типов на странице и scoped CSS блоков. ?>
