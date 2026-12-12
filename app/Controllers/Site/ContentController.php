@@ -103,8 +103,11 @@ final class ContentController
     /** @param array<string, mixed> $type */
     private function renderIndex(array $type): void
     {
+        $portal = \App\Core\Portal\Portal::enabled();
         // Стили каталога вынесены из общей темы: подключаем их только здесь.
-        \App\Core\AssetCollector::requireThemePart('catalog');
+        if (!$portal) {
+            \App\Core\AssetCollector::requireThemePart('catalog');
+        }
 
         $lang = Locale::current();
         $fields = ContentType::fields((int) $type['id']);
@@ -161,13 +164,14 @@ final class ContentController
             'hasDeadline' => $deadlineField !== null,
         ];
 
-        // AJAX-фильтрация: тот же список, но без шапки и подвала.
-        if (Fragment::wanted()) {
+        // AJAX-фильтрация прежнего шаблона: тот же список без шапки и подвала.
+        // Портал фильтрует обычной отправкой формы.
+        if (!$portal && Fragment::wanted()) {
             Fragment::render('site/_catalog_list', $vars);
             return;
         }
 
-        View::render('site/content_index', $vars);
+        View::render($portal ? 'portal/catalog' : 'site/content_index', $vars);
     }
 
     /**
@@ -200,7 +204,10 @@ final class ContentController
             return;
         }
 
-        \App\Core\AssetCollector::requireThemePart('catalog');
+        $portal = \App\Core\Portal\Portal::enabled();
+        if (!$portal) {
+            \App\Core\AssetCollector::requireThemePart('catalog');
+        }
 
         $lang = Locale::current();
         if ((int) ($type['has_translations'] ?? 0) === 1) {
@@ -217,7 +224,7 @@ final class ContentController
             (int) ($type['has_translations'] ?? 0) === 1
         );
 
-        View::render('site/content_show', [
+        View::render($portal ? 'portal/catalog_entry' : 'site/content_show', [
             'type' => $type,
             'fields' => ContentType::fields((int) $type['id']),
             'entry' => $entry,

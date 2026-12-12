@@ -207,6 +207,7 @@ return [
     'Дата проведения' => 'O‘tkazilish sanasi',
     'Дата окончания' => 'Tugash sanasi',
     'Даты проведения' => 'O‘tkazilish sanalari',
+    'Завершено' => 'Yakunlangan',
     'Время' => 'Vaqt',
     'Место проведения' => 'O‘tkazilish joyi',
     'Подпишитесь на новости Агентства' => 'Agentlik yangiliklariga obuna bo‘ling',

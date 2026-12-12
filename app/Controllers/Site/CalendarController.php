@@ -35,7 +35,7 @@ final class CalendarController
         $entries = ContentEntry::forTypePublic((int) $type['id'], '', 'new', 500, 0, Locale::current());
         $byDate = CalendarGrid::groupByDate($entries, EventDates::START, $year, $month, EventDates::END);
 
-        View::render('site/calendar', [
+        View::render(\App\Core\Portal\Portal::enabled() ? 'portal/calendar' : 'site/calendar', [
             'type' => $type,
             'weeks' => CalendarGrid::build($year, $month),
             'byDate' => $byDate,
@@ -43,7 +43,7 @@ final class CalendarController
             'weekdays' => CalendarGrid::weekdays(Locale::current()),
             'prevMonth' => CalendarGrid::shiftMonth($year, $month, -1),
             'nextMonth' => CalendarGrid::shiftMonth($year, $month, 1),
-            'today' => date('Y-m-d'),
+            'today' => \App\Core\DateFormatter::format(time(), 'Y-m-d'),
         ]);
     }
 }
