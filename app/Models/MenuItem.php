@@ -11,6 +11,9 @@ use App\Core\Locale;
 
 final class MenuItem
 {
+    /** Куда ведёт пункт: страница, лента новостей, рубрика/страна новостей, свой адрес. */
+    public const URL_TYPES = ['page', 'news_index', 'news_category', 'custom'];
+
     /** @var array<string, array<int, array<string, mixed>>> */
     private static array $activeRequestCache = [];
 
@@ -674,6 +677,7 @@ final class MenuItem
                 return 'page:' . $groupId;
             })(),
             'news_index' => 'section:news',
+            'news_category' => 'news-category:' . (string) $item['url_value'],
             default => 'custom:' . self::customUrl(
                 (string) $item['url_value'],
                 Language::defaultCode()
@@ -781,6 +785,17 @@ final class MenuItem
     }
 
     /**
+     * Лента рубрики или страны новостей на языке меню. Рубрику удалили —
+     * пункт ведёт в общую ленту, а не на 404.
+     */
+    private static function newsCategoryUrl(string $slug, string $lang): string
+    {
+        $category = $slug === '' ? null : NewsCategory::findBySlug($slug);
+
+        return Locale::url($category !== null ? NewsCategory::path($category) : 'news', $lang);
+    }
+
+    /**
      * Разрешает конечный URL пункта меню с учётом языкового префикса.
      * @param array<string, mixed> $item
      */
@@ -790,6 +805,7 @@ final class MenuItem
 
         return match ($item['url_type']) {
             'news_index' => $prefix . '/news',
+            'news_category' => self::newsCategoryUrl((string) $item['url_value'], $lang),
             'page' => self::pageUrl((string) $item['url_value'], $lang),
             default => self::customUrl((string) $item['url_value'], $lang),
         };
