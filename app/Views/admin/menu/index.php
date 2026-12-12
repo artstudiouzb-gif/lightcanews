@@ -13,11 +13,13 @@ require __DIR__ . '/../layout/header.php';
 /** @var array<int,array<string,mixed>> $tree */
 /** @var array<int,array<string,mixed>> $items */
 /** @var array<int,array<string,mixed>> $pages */
+/** @var array<int,array<string,mixed>> $newsCategories рубрики и страны для пункта «Рубрика новостей» */
 /** @var array<int,array<string,mixed>> $languages */
 
 $urlTypeLabels = [
     'page' => 'Страница',
     'news_index' => 'Новости',
+    'news_category' => 'Рубрика',
     'custom' => 'Ссылка',
 ];
 $parentCandidates = array_values(array_filter(
@@ -35,8 +37,10 @@ foreach ($items as $menuItem) {
  * Поля создания и редактирования. Основные настройки остаются на виду,
  * оформление и мега-меню находятся в раскрываемом блоке.
  */
+$newsCategories ??= [];
 $renderFields = static function (?array $item, bool $isCreate = false) use (
     $pages,
+    $newsCategories,
     $parentCandidates
 ): string {
     $item ??= [];
@@ -63,6 +67,7 @@ $renderFields = static function (?array $item, bool $isCreate = false) use (
                 <select id="<?= $prefix ?>_kind" data-menu-create-kind>
                     <option value="page">Страницу сайта</option>
                     <option value="news_index">Раздел новостей</option>
+                    <option value="news_category">Рубрику или страну новостей</option>
                     <option value="custom">Произвольную ссылку</option>
                     <option value="divider">Разделитель</option>
                 </select>
@@ -91,6 +96,7 @@ $renderFields = static function (?array $item, bool $isCreate = false) use (
                 <select id="<?= $prefix ?>_type" name="url_type" data-menu-url-type>
                     <option value="page"<?= $urlType === 'page' ? ' selected' : '' ?>>Страница сайта</option>
                     <option value="news_index"<?= $urlType === 'news_index' ? ' selected' : '' ?>>Раздел новостей</option>
+                    <option value="news_category"<?= $urlType === 'news_category' ? ' selected' : '' ?>>Рубрика или страна новостей</option>
                     <option value="custom"<?= $urlType === 'custom' ? ' selected' : '' ?>>Произвольный URL</option>
                 </select>
             </div>
@@ -118,6 +124,25 @@ $renderFields = static function (?array $item, bool $isCreate = false) use (
                 <?php endforeach; ?>
             </select>
             <span class="form-hint">Только опубликованные страницы выбранного языка.</span>
+        </div>
+
+        <div class="form-field" data-menu-url-field="news_category">
+            <label for="<?= $prefix ?>_category">Рубрика или страна</label>
+            <select id="<?= $prefix ?>_category" name="category_slug">
+                <option value="">— выберите —</option>
+                <?php foreach (\App\Models\NewsCategory::AXES as $axisKey => $axisLabel): ?>
+                    <optgroup label="<?= htmlspecialchars($axisLabel, ENT_QUOTES) ?>">
+                        <?php foreach ($newsCategories as $cat): ?>
+                            <?php if ((string) ($cat['axis'] ?? '') !== $axisKey) { continue; } ?>
+                            <option value="<?= htmlspecialchars((string) $cat['slug'], ENT_QUOTES) ?>"
+                                    data-title="<?= htmlspecialchars((string) $cat['name'], ENT_QUOTES) ?>"<?= $urlType === 'news_category' && $urlValue === (string) $cat['slug'] ? ' selected' : '' ?>>
+                                <?= htmlspecialchars((string) $cat['name'], ENT_QUOTES) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                <?php endforeach; ?>
+            </select>
+            <span class="form-hint">Пункт ведёт в ленту раздела на языке меню. Название пункта — своё, оно не меняется вместе с рубрикой.</span>
         </div>
 
         <div class="form-field" data-menu-url-field="custom">
