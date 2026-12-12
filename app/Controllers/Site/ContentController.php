@@ -25,6 +25,9 @@ final class ContentController
      */
     public function index(array $params): void
     {
+        if ($this->redirectLegacy((string) ($params['type'] ?? ''))) {
+            return;
+        }
         $type = ContentType::findBySlug((string) ($params['type'] ?? ''));
         if ($type === null || (int) ($type['is_public'] ?? 0) !== 1) {
             http_response_code(404);
@@ -79,6 +82,27 @@ final class ContentController
     }
 
     /**
+     * Прежний адрес переименованного раздела (`/catalog/documenty`) — 301 на
+     * нынешний раздел, если тот существует. Иначе старый адрес — обычный 404.
+     */
+    private function redirectLegacy(string $slug, string $entrySlug = ''): bool
+    {
+        $current = ContentType::LEGACY_SLUGS[$slug] ?? null;
+        if ($current === null || ContentType::findBySlug($slug) !== null) {
+            return false;
+        }
+        $type = ContentType::findBySlug($current);
+        if ($type === null || (int) ($type['is_public'] ?? 0) !== 1) {
+            return false;
+        }
+        $path = $entrySlug === '' ? ContentType::path($type) : ContentType::entryPath($type, $entrySlug);
+        $query = (string) ($_SERVER['QUERY_STRING'] ?? '');
+        header('Location: ' . Locale::url($path) . ($query !== '' ? '?' . $query : ''), true, 301);
+
+        return true;
+    }
+
+    /**
      * Постоянный редирект на канонический адрес раздела, если запрос пришёл на
      * прежний. Возвращает true, когда ответ уже отправлен.
      *
@@ -117,7 +141,22 @@ final class ContentController
         $sort = in_array($_GET['sort'] ?? '', ['new', 'old', 'title'], true) ? (string) $_GET['sort'] : 'new';
         $page = max(1, (int) ($_GET['page'] ?? 1));
 
-        $total = ContentEntry::countTypePublic((int) $type['id'], $q, $lang);
+        // Фильтр по «Типу материала» (поле category): только из значений, под
+        // которыми есть записи, — чужое значение из адреса игнорируется.
+        $kinds = [];
+        foreach ($fields as $f) {
+            if ($f['name'] === 'category' && $f['field_type'] === 'text') {
+                $kinds = ContentEntry::publicFieldValues((int) $type['id'], 'category', $lang);
+                break;
+            }
+        }
+        $kind = trim((string) ($_GET['category'] ?? ''));
+        if (!in_array($kind, $kinds, true)) {
+            $kind = '';
+        }
+        $match = $kind !== '' ? ['category' => $kind] : [];
+
+        $total = ContentEntry::countTypePublic((int) $type['id'], $q, $lang, $match);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = min($page, $pages);
         $offset = ($page - 1) * $perPage;
@@ -142,7 +181,7 @@ final class ContentController
         $today = \App\Core\DateFormatter::format(time(), 'Y-m-d');
 
         $entries = [];
-        foreach (ContentEntry::forTypePublic((int) $type['id'], $q, $sort, $perPage, $offset, $lang) as $entry) {
+        foreach (ContentEntry::forTypePublic((int) $type['id'], $q, $sort, $perPage, $offset, $lang, $match) as $entry) {
             $entry['data'] = json_decode((string) $entry['data'], true) ?: [];
             $entry['is_archived'] = $isEvents && \App\Core\EventDates::isPast($entry['data'], $today);
             if ($deadlineField !== null && !empty($entry['data'][$deadlineField])) {
@@ -162,6 +201,8 @@ final class ContentController
             'pages' => $pages,
             'total' => $total,
             'hasDeadline' => $deadlineField !== null,
+            'kinds' => $kinds,
+            'kind' => $kind,
         ];
 
         // AJAX-фильтрация прежнего шаблона: тот же список без шапки и подвала.
@@ -181,6 +222,9 @@ final class ContentController
      */
     public function show(array $params): void
     {
+        if ($this->redirectLegacy((string) ($params['type'] ?? ''), (string) ($params['slug'] ?? ''))) {
+            return;
+        }
         $type = ContentType::findBySlug((string) ($params['type'] ?? ''));
         if ($type === null || (int) ($type['is_public'] ?? 0) !== 1) {
             http_response_code(404);

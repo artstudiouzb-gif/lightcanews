@@ -35,6 +35,14 @@ final class ContentType
         return $stmt->fetch() ?: null;
     }
 
+    /**
+     * Прежние адреса разделов → нынешние. Раздел переименован, а ссылки и
+     * закладки на старый адрес остались: они отвечают 301 (ContentController).
+     */
+    public const LEGACY_SLUGS = [
+        'documenty' => 'research',
+    ];
+
     public static function findBySlug(string $slug): ?array
     {
         $stmt = Database::pdo()->prepare('SELECT * FROM content_types WHERE slug = :s LIMIT 1');

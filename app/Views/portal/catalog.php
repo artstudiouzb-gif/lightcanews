@@ -1,7 +1,8 @@
 <?php
 /**
- * Раздел каталога в шаблоне портала (мероприятия, вакансии, тендеры…):
- * поиск и сортировка, карточки записей и полоса страниц. У мероприятий
+ * Раздел каталога в шаблоне портала (исследования, мероприятия, вакансии…):
+ * поиск, сортировка и фильтр по «Типу материала», карточки записей и полоса
+ * страниц. У исследования карточка — тип, заголовок, авторы, аннотация. У мероприятий
  * карточка начинается с даты, а многодневное получает срок словами;
  * прошедшее приглушено. Реклама — место «Мероприятия и каталоги».
  *
@@ -14,12 +15,15 @@
  * @var int $pages
  * @var int $total
  * @var bool $hasDeadline
+ * @var list<string> $kinds значения «Типа материала» для фильтра
+ * @var string $kind выбранный тип или ''
  */
 
 use App\Core\ContentFields;
 use App\Core\EventDates;
 use App\Core\Locale;
 use App\Core\Pager;
+use App\Core\Research;
 use App\Models\ContentType;
 
 $e = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
@@ -29,10 +33,15 @@ $typeLead = t((string) ($type['description'] ?? ''));
 $metaTitle = $typeName;
 $metaDescription = $typeLead;
 $baseUrl = Locale::url(ContentType::path($type));
+$kinds = $kinds ?? [];
+$kind = $kind ?? '';
+$isResearch = Research::is($type);
 $isEvents = array_filter($fields, static fn (array $f): bool => $f['name'] === EventDates::START && $f['field_type'] === 'date') !== [];
 
-$pageUrl = static function (int $p) use ($baseUrl, $q, $sort): string {
+$pageUrl = static function (int $p, ?string $forKind = null) use ($baseUrl, $q, $sort, $kind): string {
+    $forKind ??= $kind;
     $params = array_filter([
+        'category' => $forKind !== '' ? $forKind : null,
         'q' => $q !== '' ? $q : null,
         'sort' => $sort !== 'new' ? $sort : null,
         'page' => $p > 1 ? $p : null,
@@ -69,11 +78,21 @@ require __DIR__ . '/_top.php';
             <option value="title"<?= $sort === 'title' ? ' selected' : '' ?>><?= $e(t('По алфавиту')) ?></option>
         </select>
         <button class="pt-btn pt-btn--brand" type="submit"><?= $e(t('Найти')) ?></button>
-        <?php if ($q !== ''): ?><a class="pt-btn pt-cat__reset" href="<?= $e($baseUrl) ?>"><?= $e(t('Сбросить')) ?></a><?php endif; ?>
+        <?php if ($kind !== ''): ?><input type="hidden" name="category" value="<?= $e($kind) ?>"><?php endif; ?>
+        <?php if ($q !== '' || $kind !== ''): ?><a class="pt-btn pt-cat__reset" href="<?= $e($baseUrl) ?>"><?= $e(t('Сбросить')) ?></a><?php endif; ?>
     </form>
 
+    <?php if (count($kinds) > 1): ?>
+        <nav class="pt-filters pt-filters--links pt-cat__kinds" aria-label="<?= $e(t('Тип материала')) ?>">
+            <a<?= $kind === '' ? ' aria-current="page"' : '' ?> href="<?= $e($pageUrl(1, '')) ?>"><?= $e(t('Все')) ?></a>
+            <?php foreach ($kinds as $k): ?>
+                <a<?= $kind === $k ? ' aria-current="page"' : '' ?> href="<?= $e($pageUrl(1, $k)) ?>"><?= $e($k) ?></a>
+            <?php endforeach; ?>
+        </nav>
+    <?php endif; ?>
+
     <?php if ($entries === []): ?>
-        <p class="pt-empty"><?= $e($q !== '' ? t('По вашему запросу ничего не найдено.') : t('В этом разделе пока нет опубликованных записей.')) ?></p>
+        <p class="pt-empty"><?= $e($q !== '' || $kind !== '' ? t('По вашему запросу ничего не найдено.') : t('В этом разделе пока нет опубликованных записей.')) ?></p>
     <?php else: ?>
         <p class="pt-cat__count"><?= $e(t('Найдено:')) ?> <b><?= (int) $total ?></b></p>
         <ul class="pt-cat__list">
@@ -88,8 +107,14 @@ require __DIR__ . '/_top.php';
                 $banner = '';
             }
             $meta = [];
+            $authors = $isResearch ? Research::authors($data[Research::AUTHORS] ?? '') : [];
+            $entryKind = $isResearch ? trim((string) ($data[Research::KIND] ?? '')) : '';
+            $pdf = $isResearch ? trim((string) ($data[Research::FILE] ?? '')) : '';
             foreach ($shortFields as $f) {
                 $name = (string) $f['name'];
+                if ($isResearch && !in_array($name, [Research::DATE, Research::JOURNAL], true)) {
+                    continue; // авторы и тип — своими строками, остальное — на странице статьи
+                }
                 if ($isEvents && $name === EventDates::END) {
                     continue; // входит в срок рядом
                 }
@@ -132,13 +157,16 @@ require __DIR__ . '/_top.php';
                         <?php if ($hasDeadline || ($range !== null && $past)): ?>
                             <span class="pt-catcard__status"><?= $e(t($hasDeadline ? ($past ? 'Архив' : 'Приём открыт') : 'Завершено')) ?></span>
                         <?php endif; ?>
+                        <?php if ($entryKind !== ''): ?><span class="pt-catcard__kind"><?= $e($entryKind) ?></span><?php endif; ?>
                         <h2 class="pt-catcard__title"><a class="pt-hl" href="<?= $e($url) ?>"><?= $e((string) $entry['title']) ?></a></h2>
+                        <?php if ($authors !== []): ?><p class="pt-catcard__authors"><?= $e(implode(', ', $authors)) ?></p><?php endif; ?>
                         <?php if ($meta !== []): ?>
                             <dl class="pt-catcard__meta">
                                 <?php foreach ($meta as [$label, $value]): ?><div><dt><?= $e($label) ?></dt><dd><?= $value ?></dd></div><?php endforeach; ?>
                             </dl>
                         <?php endif; ?>
                         <?php if ($excerpt !== ''): ?><p class="pt-catcard__text"><?= $e($excerpt) ?></p><?php endif; ?>
+                        <?php if ($pdf !== '' && \App\Core\UrlGuard::isSafeLink($pdf)): ?><span class="pt-catcard__pdf">PDF</span><?php endif; ?>
                     </div>
                 </article>
             </li>

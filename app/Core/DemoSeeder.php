@@ -36,7 +36,7 @@ final class DemoSeeder
                 'assets' => 0,
                 'home' => 0,
                 'news' => 0,
-                'documenty' => 0,
+                'research' => 0,
                 'vakansii' => 0,
                 'tendery' => 0,
                 'meropriyatiya' => 0,
@@ -1008,8 +1008,8 @@ final class DemoSeeder
     {
         $slug = 'zasedanie-strategiya-2030';
         $docs = [
-            ['title' => 'Пресс-релиз по итогам заседания', 'meta' => 'PDF · 245 КБ', 'url' => '/catalog/documenty'],
-            ['title' => 'Презентация: ход реализации Стратегии', 'meta' => 'PDF · 1,2 МБ', 'url' => '/catalog/documenty'],
+            ['title' => 'Пресс-релиз по итогам заседания', 'meta' => 'PDF · 245 КБ', 'url' => '/catalog/research'],
+            ['title' => 'Презентация: ход реализации Стратегии', 'meta' => 'PDF · 1,2 МБ', 'url' => '/catalog/research'],
         ];
         $timeline = [
             ['date' => '09:30', 'title' => 'Открытие заседания', 'text' => 'Представлена повестка и ожидаемые результаты.'],
@@ -1075,8 +1075,8 @@ final class DemoSeeder
         $nid = $newsId->fetchColumn();
         if ($nid !== false) {
             $uzDocs = [
-                ['title' => 'Yig‘ilish yakunlari bo‘yicha press-reliz', 'meta' => 'PDF · 245 KB', 'url' => '/catalog/documenty'],
-                ['title' => 'Taqdimot: Strategiyani amalga oshirish borishi', 'meta' => 'PDF · 1,2 MB', 'url' => '/catalog/documenty'],
+                ['title' => 'Yig‘ilish yakunlari bo‘yicha press-reliz', 'meta' => 'PDF · 245 KB', 'url' => '/catalog/research'],
+                ['title' => 'Taqdimot: Strategiyani amalga oshirish borishi', 'meta' => 'PDF · 1,2 MB', 'url' => '/catalog/research'],
             ];
             $uzContent = '<p>O‘zbekiston Respublikasi Strategik rejalashtirish va islohotlar agentligida «O‘zbekiston–2030» Strategiyasini amalga oshirish masalalariga bag‘ishlangan kengaytirilgan yig‘ilish bo‘lib o‘tdi.</p>'
                 . '<p>Yig‘ilishda tegishli vazirlik va idoralar rahbarlari, hududlar vakillari hamda ekspertlar ishtirok etdilar. Ishtirokchilar ustuvor tashabbuslarning bajarilish borishini muhokama qildilar.</p>'
@@ -1189,11 +1189,11 @@ final class DemoSeeder
              FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM content_entries WHERE type_id = :tid2 AND slug = :s2)"
         );
         $byType = [
-            'documenty' => [
-                ['Методология мониторинга Стратегии «Узбекистан–2030»', 'metodologiya-monitoringa-2030', ['doc_number' => 'ММ-2030', 'doc_date' => '2026-07-15', 'category' => 'Методология', 'summary' => 'Единые подходы к оценке достижения целей, индикаторов и результатов реформ.', 'file' => '/catalog/documenty/metodologiya-monitoringa-2030']],
-                ['Аналитический отчёт о ходе структурных реформ', 'otchet-strukturnye-reformy', ['doc_number' => 'АО-07/26', 'doc_date' => '2026-07-01', 'category' => 'Аналитические отчёты', 'summary' => 'Результаты мониторинга структурных преобразований и рекомендации по дальнейшим шагам.', 'file' => '/catalog/documenty/otchet-strukturnye-reformy']],
-                ['Регламент межведомственной координации', 'reglament-koordinacii', ['doc_number' => 'РК-12', 'doc_date' => '2026-06-20', 'category' => 'Регламенты', 'summary' => 'Порядок обмена данными, согласования решений и контроля исполнения.', 'file' => '/catalog/documenty/reglament-koordinacii']],
-                ['Обзор международного опыта стратегического планирования', 'obzor-mezhdunarodnogo-opyta', ['doc_number' => 'ОМО-04', 'doc_date' => '2026-06-05', 'category' => 'Обзоры', 'summary' => 'Сравнение современных моделей стратегического управления и оценки реформ.', 'file' => '/catalog/documenty/obzor-mezhdunarodnogo-opyta']],
+            'research' => [
+                ['Хлопково-текстильные кластеры Узбекистана: производительность и экспорт', 'klastery-proizvoditelnost-eksport', ['authors' => 'Каримов А. Р.; Юсупова Д. Ш.', 'affiliation' => 'Ташкентский институт текстильной и лёгкой промышленности', 'category' => 'Научная статья', 'doc_date' => '2026-10-14', 'journal' => 'Вестник лёгкой промышленности Центральной Азии', 'doc_number' => 'Т. 4, № 3. С. 12–27', 'doi' => '10.5281/zenodo.1000001', 'keywords' => 'хлопок, кластер, экспорт, производительность труда', 'summary' => 'Сравнение производительности кластеров полного цикла и экспортной структуры отрасли за 2019–2025 годы.']],
+                ['Рынок пряжи Центральной Азии: итоги III квартала', 'rynok-pryazhi-3-kvartal', ['authors' => 'Аналитический отдел LightCA.News', 'category' => 'Аналитика', 'doc_date' => '2026-10-02', 'keywords' => 'пряжа, цены, экспорт', 'summary' => 'Цены, объёмы экспорта и основные покупатели хлопчатобумажной пряжи региона.']],
+                ['Цифровая маркировка одежды: опыт стран ЕАЭС', 'cifrovaya-markirovka-odezhdy', ['authors' => 'Нурланова А. К.', 'affiliation' => 'Казахский национальный университет', 'category' => 'Исследование', 'doc_date' => '2026-09-18', 'keywords' => 'маркировка, прослеживаемость, ЕАЭС', 'summary' => 'Как маркировка товаров меняет оборот одежды и что ждёт производителей региона.']],
+                ['Зелёная повестка в текстильной отрасли: обзор требований покупателей ЕС', 'zelenaya-povestka-tekstil', ['authors' => 'Рахимов Ш. Т.; Абдуллаева Н. М.', 'category' => 'Аналитика', 'doc_date' => '2026-08-27', 'keywords' => 'устойчивое развитие, ESG, экспорт в ЕС', 'summary' => 'Какие экологические требования европейские покупатели предъявляют поставщикам из Центральной Азии.']],
             ],
             'vakansii' => [
                 ['Ведущий специалист отдела ИТ', 'vedushchiy-it', ['department' => 'Отдел информационных технологий', 'salary' => 'по договорённости', 'deadline' => '2026-08-31', 'requirements' => 'Высшее образование, опыт от 3 лет, знание PHP/MySQL.', 'duties' => 'Сопровождение и развитие информационных систем.']],
@@ -1213,11 +1213,11 @@ final class DemoSeeder
             ],
         ];
         $translations = [
-            'documenty' => [
-                'metodologiya-monitoringa-2030' => ['«O‘zbekiston–2030» strategiyasini monitoring qilish metodologiyasi', ['category' => 'Metodologiya', 'summary' => 'Islohotlar maqsadlari, indikatorlari va natijalarini baholashga yagona yondashuvlar.']],
-                'otchet-strukturnye-reformy' => ['Tarkibiy islohotlarning borishi bo‘yicha tahliliy hisobot', ['category' => 'Tahliliy hisobotlar', 'summary' => 'Tarkibiy o‘zgarishlar monitoringi natijalari va keyingi qadamlar bo‘yicha tavsiyalar.']],
-                'reglament-koordinacii' => ['Idoralararo muvofiqlashtirish reglamenti', ['category' => 'Reglamentlar', 'summary' => 'Ma’lumot almashish, qarorlarni kelishish va ijroni nazorat qilish tartibi.']],
-                'obzor-mezhdunarodnogo-opyta' => ['Strategik rejalashtirish bo‘yicha xalqaro tajriba sharhi', ['category' => 'Sharhlar', 'summary' => 'Strategik boshqaruv va islohotlarni baholashning zamonaviy modellarini taqqoslash.']],
+            'research' => [
+                'klastery-proizvoditelnost-eksport' => ['O‘zbekiston paxta-to‘qimachilik klasterlari: unumdorlik va eksport', ['category' => 'Ilmiy maqola', 'summary' => 'To‘liq siklli klasterlar unumdorligi va tarmoq eksport tarkibini 2019–2025 yillar bo‘yicha taqqoslash.']],
+                'rynok-pryazhi-3-kvartal' => ['Markaziy Osiyo kalava bozori: III chorak yakunlari', ['category' => 'Tahlil', 'summary' => 'Mintaqa paxta kalavasining narxlari, eksport hajmlari va asosiy xaridorlari.']],
+                'cifrovaya-markirovka-odezhdy' => ['Kiyimlarni raqamli markirovkalash: YeOII mamlakatlari tajribasi', ['category' => 'Tadqiqot', 'summary' => 'Tovarlarni markirovkalash kiyim aylanmasini qanday o‘zgartiradi va mintaqa ishlab chiqaruvchilarini nima kutmoqda.']],
+                'zelenaya-povestka-tekstil' => ['To‘qimachilikda yashil kun tartibi: YeI xaridorlari talablari sharhi', ['category' => 'Tahlil', 'summary' => 'Yevropa xaridorlari Markaziy Osiyo yetkazib beruvchilariga qanday ekologik talablar qo‘ymoqda.']],
             ],
             'vakansii' => [
                 'vedushchiy-it' => ['IT bo‘limining yetakchi mutaxassisi', ['department' => 'Axborot texnologiyalari bo‘limi', 'requirements' => 'Oliy ma’lumot, kamida 3 yillik tajriba, PHP/MySQL bilimlari.', 'duties' => 'Axborot tizimlarini qo‘llab-quvvatlash va rivojlantirish.']],
@@ -1799,8 +1799,8 @@ final class DemoSeeder
                     ['Фотоальбомы', 'custom', '/albums'],
                     ['Видеоматериалы', 'page', 'media'],
                 ]],
-                ['title' => 'Документы', 'type' => 'custom', 'value' => '/catalog/documenty', 'mega' => 0, 'children' => [
-                    ['Документы', 'custom', '/catalog/documenty'],
+                ['title' => 'Исследования', 'type' => 'custom', 'value' => '/catalog/research', 'mega' => 0, 'children' => [
+                    ['Исследования и аналитика', 'custom', '/catalog/research'],
                     ['Тендеры', 'custom', '/catalog/tendery'],
                     ['Вакансии', 'custom', '/catalog/vakansii'],
                 ]],
@@ -1823,8 +1823,8 @@ final class DemoSeeder
                     ['Fotoalbomlar', 'custom', '/albums'],
                     ['Videomateriallar', 'page', 'media'],
                 ]],
-                ['title' => 'Hujjatlar', 'type' => 'custom', 'value' => '/catalog/documenty', 'mega' => 0, 'children' => [
-                    ['Hujjatlar', 'custom', '/catalog/documenty'],
+                ['title' => 'Tadqiqotlar', 'type' => 'custom', 'value' => '/catalog/research', 'mega' => 0, 'children' => [
+                    ['Tadqiqotlar va tahlil', 'custom', '/catalog/research'],
                     ['Tenderlar', 'custom', '/catalog/tendery'],
                     ['Bo‘sh ish o‘rinlari', 'custom', '/catalog/vakansii'],
                 ]],
@@ -1847,8 +1847,8 @@ final class DemoSeeder
                     ['Photo Albums', 'custom', '/albums'],
                     ['Media Library', 'page', 'media'],
                 ]],
-                ['title' => 'Documents', 'type' => 'custom', 'value' => '/catalog/documenty', 'mega' => 0, 'children' => [
-                    ['Documents', 'custom', '/catalog/documenty'],
+                ['title' => 'Research', 'type' => 'custom', 'value' => '/catalog/research', 'mega' => 0, 'children' => [
+                    ['Research & Analytics', 'custom', '/catalog/research'],
                     ['Tenders', 'custom', '/catalog/tendery'],
                     ['Vacancies', 'custom', '/catalog/vakansii'],
                 ]],

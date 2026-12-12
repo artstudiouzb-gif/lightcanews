@@ -931,6 +931,15 @@ body.pt.has-admin-bar .pt-mast { top: 38px; }
 .pt-entry__side { grid-column: 2; grid-row: 1 / span 2; display: grid; gap: 18px; align-content: start; position: sticky; top: calc(4px + var(--hdr-row1) + var(--hdr-row2) + 20px); }
 .pt-entry__section { margin-bottom: 28px; }
 .pt-entry__file { margin-top: 14px; }
+.pt-cat__kinds { margin: -4px 0 18px; }
+.pt-catcard__kind { justify-self: start; color: var(--link); font-size: .76rem; font-weight: 800; }
+.pt-catcard__authors { margin: 0; color: var(--ink-2); font-size: .9rem; font-weight: 600; }
+.pt-catcard__pdf { justify-self: start; padding: 1px 6px; border: 1px solid var(--rule); border-radius: var(--r); color: var(--ink-3); font-size: .7rem; font-weight: 800; }
+.pt-entry__authors { margin: -6px 0 10px; color: var(--ink); font-weight: 700; }
+.pt-entry__authors span { display: block; color: var(--ink-3); font-weight: 500; font-size: .9rem; }
+.pt-entry__keywords { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.pt-entry__keywords li { padding: 3px 9px; border-radius: var(--r); background: var(--brand-soft); color: var(--link); font-size: .84rem; font-weight: 600; }
+.pt-entry__cite p { margin: 0; padding: 12px 14px; border-left: 3px solid var(--link); background: var(--paper); color: var(--ink-2); font-size: .92rem; line-height: 1.55; overflow-wrap: anywhere; user-select: all; }
 @media (max-width: 1080px) {
     .pt-entry { grid-template-columns: minmax(0, 1fr); }
     .pt-entry__side { grid-column: 1; grid-row: auto; position: static; }
