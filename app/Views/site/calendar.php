@@ -79,8 +79,19 @@ $entryUrl = static fn (array $e): string => Locale::url(ContentType::entryPath($
         <section class="gcal-list">
             <h2 class="gcal-list__title"><?= htmlspecialchars(t('Мероприятия месяца'), ENT_QUOTES) ?></h2>
             <ul class="gcal-list__items">
-                <?php foreach ($byDate as $date => $events): ?>
+                <?php $listed = []; ?>
+                <?php foreach ($byDate as $events): ?>
                     <?php foreach ($events as $event): ?>
+                        <?php
+                        // Многодневное мероприятие стоит в нескольких клетках,
+                        // а в списке месяца — один раз, со своим сроком.
+                        $eventKey = (string) ($event['id'] ?? $event['slug'] ?? '');
+                        if (isset($listed[$eventKey])) {
+                            continue;
+                        }
+                        $listed[$eventKey] = true;
+                        [$eventStart, $eventEnd] = \App\Core\EventDates::range($event['data']) ?? ['', ''];
+                        ?>
                         <li class="gcal-list__item">
                             <?php
                             $calendarBanner = trim((string) ($event['data']['banner_image'] ?? ''));
@@ -102,7 +113,11 @@ $entryUrl = static fn (array $e): string => Locale::url(ContentType::entryPath($
                                 </a>
                             <?php endif; ?>
                             <div class="gcal-list__body">
-                            <time datetime="<?= htmlspecialchars((string) $date, ENT_QUOTES) ?>" class="gcal-list__date"><?= htmlspecialchars(date('d.m.Y', (int) strtotime((string) $date)), ENT_QUOTES) ?></time>
+                            <?php if ($eventEnd !== $eventStart): ?>
+                                <span class="gcal-list__date"><time datetime="<?= htmlspecialchars($eventStart, ENT_QUOTES) ?>"><?= htmlspecialchars(\App\Core\DateFormatter::short($eventStart), ENT_QUOTES) ?></time> – <time datetime="<?= htmlspecialchars($eventEnd, ENT_QUOTES) ?>"><?= htmlspecialchars(\App\Core\DateFormatter::short($eventEnd), ENT_QUOTES) ?></time></span>
+                            <?php else: ?>
+                                <time datetime="<?= htmlspecialchars($eventStart, ENT_QUOTES) ?>" class="gcal-list__date"><?= htmlspecialchars(\App\Core\DateFormatter::short($eventStart), ENT_QUOTES) ?></time>
+                            <?php endif; ?>
                             <?php if (!empty($event['data']['event_time'])): ?>
                                 <span class="gcal-list__time"><?= htmlspecialchars((string) $event['data']['event_time'], ENT_QUOTES) ?></span>
                             <?php endif; ?>

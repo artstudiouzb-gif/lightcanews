@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers\Site;
 
 use App\Core\CalendarGrid;
+use App\Core\EventDates;
 use App\Core\Locale;
 use App\Core\View;
 use App\Models\ContentEntry;
@@ -12,12 +13,12 @@ use App\Models\ContentType;
 
 /**
  * Публичный календарь мероприятий: месячная сетка по записям типа контента
- * «Мероприятия» (slug meropriyatiya, поле event_date).
+ * «Мероприятия» (slug meropriyatiya, поля event_date и event_end_date):
+ * многодневное мероприятие стоит в каждом своём дне.
  */
 final class CalendarController
 {
     private const TYPE_SLUG = 'meropriyatiya';
-    private const DATE_FIELD = 'event_date';
 
     public function index(): void
     {
@@ -32,7 +33,7 @@ final class CalendarController
 
         // Мероприятий немного — берём все опубликованные и группируем по дате.
         $entries = ContentEntry::forTypePublic((int) $type['id'], '', 'new', 500, 0, Locale::current());
-        $byDate = CalendarGrid::groupByDate($entries, self::DATE_FIELD, $year, $month);
+        $byDate = CalendarGrid::groupByDate($entries, EventDates::START, $year, $month, EventDates::END);
 
         View::render('site/calendar', [
             'type' => $type,
