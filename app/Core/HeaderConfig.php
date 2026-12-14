@@ -45,8 +45,13 @@ final class HeaderConfig
      */
     public const VARIANTS = ['portal', 'classic'];
 
-    /** Знак в плашке шапки портала. */
-    public const PORTAL_LOGO_MODES = ['text', 'image'];
+    /**
+     * Знак в плашке шапки портала: логотип сайта, если загружен (auto),
+     * всегда картинкой (image) или всегда названием (wordmark). Прежнее
+     * значение `text` было умолчанием формы, а не выбором редактора, — и
+     * держало знак текстом при загруженном логотипе; читается как auto.
+     */
+    public const PORTAL_LOGO_MODES = ['auto', 'image', 'wordmark'];
 
     /** Меню шапки портала: значение => подпись в админке. */
     public const PORTAL_NAV = [
@@ -102,8 +107,8 @@ final class HeaderConfig
         // выводится вовсе.
         'portal' => [
             'tagline' => '', 'live_text' => '', 'live_url' => '',
-            // Знак в плашке: текстом (название сайта) или картинкой логотипа.
-            'logo_mode' => 'text',
+            // Знак в плашке: логотип, если загружен, иначе название сайта.
+            'logo_mode' => 'auto',
             // Меню шапки: рубрики новостей, основное меню или оба подряд.
             'nav' => 'rubrics',
             // Город погоды рядом с датой (App\Core\Weather::CITIES).
@@ -476,7 +481,7 @@ final class HeaderConfig
             'tagline' => mb_substr(trim(strip_tags((string) ($portal['tagline'] ?? ''))), 0, 120),
             'live_text' => mb_substr(trim(strip_tags((string) ($portal['live_text'] ?? ''))), 0, 24),
             'live_url' => $liveUrl !== '' && UrlGuard::isSafeLink($liveUrl) ? mb_substr($liveUrl, 0, 500) : '',
-            'logo_mode' => in_array($portal['logo_mode'] ?? '', self::PORTAL_LOGO_MODES, true) ? (string) $portal['logo_mode'] : 'text',
+            'logo_mode' => in_array($portal['logo_mode'] ?? '', self::PORTAL_LOGO_MODES, true) ? (string) $portal['logo_mode'] : 'auto',
             'nav' => isset(self::PORTAL_NAV[$portal['nav'] ?? '']) ? (string) $portal['nav'] : 'rubrics',
             'weather_city' => isset(Weather::CITIES[$portal['weather_city'] ?? '']) ? (string) $portal['weather_city'] : Weather::DEFAULT_CITY,
             'date_format' => isset(self::PORTAL_DATE_FORMATS[$portal['date_format'] ?? '']) ? (string) $portal['date_format'] : 'short',

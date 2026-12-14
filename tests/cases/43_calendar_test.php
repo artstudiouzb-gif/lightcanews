@@ -157,3 +157,25 @@ test('Календарь: миграция добавляет «Дату око�
     assert_same('date', (string) $end['field_type']);
     assert_same(0, (int) $end['required']);
 });
+
+test('Поле «Ссылка»: адрес без схемы получает https, чужая схема отбрасывается, на странице — ссылка', function () {
+    $f = ['name' => 'website', 'label' => 'Сайт мероприятия', 'field_type' => 'url'];
+    assert_same('https://expo.uz', \App\Core\ContentFields::normalizeUrl('expo.uz'));
+    assert_same('http://www.expo.uz/ru/', \App\Core\ContentFields::normalizeUrl(' http://www.expo.uz/ru/ '));
+    assert_same(null, \App\Core\ContentFields::normalizeUrl('javascript:alert(1)'));
+    assert_same(null, \App\Core\ContentFields::normalizeUrl('не адрес'));
+    assert_same('', \App\Core\ContentFields::displayValue($f, 'javascript:alert(1)'));
+    $html = \App\Core\ContentFields::displayValue($f, 'https://www.expo.uz/ru/');
+    assert_contains('href="https://www.expo.uz/ru/"', $html);
+    assert_contains('>expo.uz/ru</a>', $html);
+    assert_contains('type="url"', \App\Core\ContentFields::renderInput($f, ''));
+    assert_true(in_array('url', \App\Models\ContentType::FIELD_TYPES, true));
+
+    $_POST = ['f_website' => 'javascript:alert(1)'];
+    [, $errors] = \App\Core\ContentFields::collect([$f]);
+    assert_true(isset($errors['website']), 'чужая схема не сохраняется');
+    $_POST = ['f_website' => 'expo.uz'];
+    [$values] = \App\Core\ContentFields::collect([$f]);
+    assert_same('https://expo.uz', $values['website']);
+    $_POST = [];
+});

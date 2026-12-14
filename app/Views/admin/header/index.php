@@ -188,10 +188,11 @@ $heightSelect = function (string $name, string $current): string {
                 <div class="form-field">
                     <label for="portal_logo_mode">Знак в плашке</label>
                     <select id="portal_logo_mode" name="portal_logo_mode">
-                        <option value="text"<?= ($portalCfg['logo_mode'] ?? 'text') === 'text' ? ' selected' : '' ?>>Текстом — название сайта</option>
-                        <option value="image"<?= ($portalCfg['logo_mode'] ?? '') === 'image' ? ' selected' : '' ?>>Картинкой — логотип</option>
+                        <?php $portalLogoMode = (string) ($portalCfg['logo_mode'] ?? 'auto'); ?>
+                        <option value="auto"<?= $portalLogoMode === 'auto' ? ' selected' : '' ?>>Логотип сайта, если загружен</option>
+                        <option value="wordmark"<?= $portalLogoMode === 'wordmark' ? ' selected' : '' ?>>Всегда текстом — название сайта</option>
                     </select>
-                    <span class="form-hint">Картинка берётся из «Логотип» (общий или для языка страницы) — светлая на тёмной плашке читается лучше. Нет картинки — знак текстом.</span>
+                    <span class="form-hint">Картинка — светлый логотип конструктора шапки, если он есть (на тёмной плашке он читается лучше), иначе обычный: для языка страницы или общий из «Настроек сайта». Нет картинки — знак текстом. Подпись в плашке выводится под знаком в любом случае.</span>
                 </div>
                 <div class="form-field">
                     <label for="portal_nav">Меню шапки</label>
