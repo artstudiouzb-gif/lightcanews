@@ -174,8 +174,16 @@ $heightSelect = function (string $name, string $current): string {
                 <div class="form-field">
                     <label for="portal_tagline">Подпись в плашке логотипа</label>
                     <input type="text" id="portal_tagline" name="portal_tagline" maxlength="120" value="<?= htmlspecialchars((string) ($portalCfg['tagline'] ?? ''), ENT_QUOTES) ?>" placeholder="Новости лёгкой промышленности Центральной Азии">
-                    <span class="form-hint">Пусто — общая подпись, она переводится на все языки сайта.</span>
+                    <span class="form-hint">Это подпись на основном языке сайта. Пусто — общая подпись из словаря, она уже переведена на все языки.</span>
                 </div>
+                <?php foreach (\App\Models\Language::active() as $taglineLang): ?>
+                    <?php if ((string) $taglineLang['code'] === \App\Models\Language::defaultCode()) { continue; } $tlc = htmlspecialchars((string) $taglineLang['code'], ENT_QUOTES); ?>
+                    <div class="form-field">
+                        <label for="portal_tagline_<?= $tlc ?>">Подпись в плашке — <?= htmlspecialchars((string) $taglineLang['name'], ENT_QUOTES) ?></label>
+                        <input type="text" id="portal_tagline_<?= $tlc ?>" name="portal_tagline_lang[<?= $tlc ?>]" maxlength="120" value="<?= htmlspecialchars((string) ($portalCfg['tagline_by_lang'][$taglineLang['code']] ?? ''), ENT_QUOTES) ?>">
+                        <span class="form-hint">Пусто — подпись основного языка (или общая из словаря, если своя не задана).</span>
+                    </div>
+                <?php endforeach; ?>
                 <div class="form-field">
                     <label for="portal_live_url">Кнопка «Онлайн» — ссылка</label>
                     <input type="text" id="portal_live_url" name="portal_live_url" maxlength="500" value="<?= htmlspecialchars((string) ($portalCfg['live_url'] ?? ''), ENT_QUOTES) ?>" placeholder="/news/textile-expo-online">

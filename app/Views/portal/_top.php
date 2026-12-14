@@ -66,7 +66,9 @@ $homeUrl = Locale::url('/', $currentLang);
 $hdrCfg = \App\Core\HeaderConfig::get();
 $hdrPortal = (array) ($hdrCfg['portal'] ?? []);
 $hdrShow = static fn (string $key): bool => !array_key_exists($key, $hdrPortal) || !empty($hdrPortal[$key]);
-$tagline = trim((string) ($hdrPortal['tagline'] ?? ''));
+// Подпись: перевод языка страницы → своя подпись основного языка → словарь.
+$tagline = trim((string) ($hdrPortal['tagline_by_lang'][$currentLang] ?? ''));
+$tagline = $tagline !== '' ? $tagline : trim((string) ($hdrPortal['tagline'] ?? ''));
 $tagline = $tagline !== '' ? $tagline : t('Новости лёгкой промышленности Центральной Азии');
 // Плашка залита основным цветом, поэтому светлый логотип идёт первым.
 $hdrLogo = '';
