@@ -68,10 +68,21 @@ $hdrPortal = (array) ($hdrCfg['portal'] ?? []);
 $hdrShow = static fn (string $key): bool => !array_key_exists($key, $hdrPortal) || !empty($hdrPortal[$key]);
 $tagline = trim((string) ($hdrPortal['tagline'] ?? ''));
 $tagline = $tagline !== '' ? $tagline : t('Новости лёгкой промышленности Центральной Азии');
+// Плашка залита основным цветом, поэтому светлый логотип идёт первым.
 $hdrLogo = '';
-if (($hdrPortal['logo_mode'] ?? 'text') === 'image') {
-    $hdrLogo = trim((string) ($hdrCfg['logo_by_lang'][$currentLang] ?? ''));
-    $hdrLogo = $hdrLogo !== '' ? $hdrLogo : trim((string) Setting::get('logo_url', ''));
+if (($hdrPortal['logo_mode'] ?? 'auto') !== 'wordmark') {
+    foreach ([
+        $hdrCfg['logo_light_by_lang'][$currentLang] ?? '',
+        $hdrCfg['logo_light'] ?? '',
+        $hdrCfg['logo_by_lang'][$currentLang] ?? '',
+        Setting::get('logo_url', ''),
+    ] as $hdrLogoCandidate) {
+        $hdrLogoCandidate = trim((string) $hdrLogoCandidate);
+        if ($hdrLogoCandidate !== '' && \App\Core\UrlGuard::isSafeMedia($hdrLogoCandidate)) {
+            $hdrLogo = $hdrLogoCandidate;
+            break;
+        }
+    }
 }
 $hdrLiveUrl = (string) ($hdrPortal['live_url'] ?? '');
 $hdrLiveText = trim((string) ($hdrPortal['live_text'] ?? ''));

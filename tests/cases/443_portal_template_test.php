@@ -416,7 +416,24 @@ test('Портал: шапка слушает конструктор шапки 
     assert_same('menu', $saved['nav']);
     \App\Core\HeaderConfig::save(['portal' => ['nav' => 'evil', 'logo_mode' => 'x']]);
     $saved = \App\Core\HeaderConfig::get()['portal'];
-    assert_same(['rubrics', 'text', true], [$saved['nav'], $saved['logo_mode'], $saved['show_countries']], 'чужое значение — умолчание, запись без переключателя — включено');
+    assert_same(['rubrics', 'auto', true], [$saved['nav'], $saved['logo_mode'], $saved['show_countries']], 'чужое значение — умолчание, запись без переключателя — включено');
+
+    // Знак: загруженный логотип берётся сам, подпись остаётся под ним;
+    // прежнее `text` (умолчание формы) читается как «логотип, если есть».
+    Setting::set('logo_url', '/uploads/public/logo.svg');
+    \App\Core\HeaderConfig::save(['portal' => ['logo_mode' => 'text', 'tagline' => 'Подпись под знаком']]);
+    assert_same('auto', \App\Core\HeaderConfig::get()['portal']['logo_mode']);
+    $html = portal_home_html($home);
+    assert_contains('class="pt-logo__img" src="/uploads/public/logo.svg"', $html, 'логотип сайта в плашке');
+    assert_contains('Подпись под знаком', $html, 'подпись в плашке при логотипе');
+    $cfg = \App\Core\HeaderConfig::get();
+    $cfg['logo_light'] = '/uploads/public/logo-light.svg';
+    \App\Core\HeaderConfig::save($cfg);
+    assert_contains('src="/uploads/public/logo-light.svg"', portal_home_html($home), 'на плашке светлый логотип первым');
+    $cfg['portal']['logo_mode'] = 'wordmark';
+    \App\Core\HeaderConfig::save($cfg);
+    assert_not_contains('pt-logo__img', portal_home_html($home), 'всегда текстом — по выбору');
+    Setting::set('logo_url', '');
 });
 
 test('Портал: подвал собирается из колонок конструктора', function (): void {
