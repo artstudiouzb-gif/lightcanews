@@ -105,9 +105,12 @@ body.pt { margin: 0; background: var(--ground); color: var(--ink); font-family: 
 }
 .pt-mast__hem { height: 4px; background: var(--brand-deep); }
 .pt-mast__row { display: grid; grid-template-columns: 180px minmax(0, 1fr); grid-template-rows: var(--hdr-row1) var(--hdr-row2); gap: 0 26px; align-items: center; }
+/* Плашка свисает под шапку на --pt-logo-over: контент страницы отступает на столько же, иначе плашка накрывает крошки. */
+.pt { --pt-logo-over: 25px; }
+.pt #main-content { padding-top: var(--pt-logo-over); }
 .pt-logo {
     grid-column: 1; grid-row: 1 / span 2; align-self: start;
-    width: 180px; height: calc(var(--hdr-row1) + var(--hdr-row2) + 25px); margin-bottom: -10px;
+    width: 180px; height: calc(var(--hdr-row1) + var(--hdr-row2) + var(--pt-logo-over)); margin-bottom: -10px;
     padding: 14px 16px 12px; display: flex; flex-direction: column; justify-content: center; gap: 7px;
     background: var(--logo-plate, var(--brand-deep)); color: #fff; border-radius: 0 0 4px 4px;
     box-shadow: 0 4px 12px rgba(7, 47, 43, .16), 0 1px 3px rgba(7, 47, 43, .1);
@@ -397,6 +400,7 @@ body.pt { margin: 0; background: var(--ground); color: var(--ink); font-family: 
        прокручиваются вбок — меню-бургер для семи рубрик не нужен. */
     :root { --hdr-row1: 93px; --hdr-row2: 47px; }
     .pt-mast__row { grid-template-columns: 118px minmax(0, 1fr); gap: 0 12px; }
+    .pt #main-content { padding-top: 0; }
     .pt-logo { grid-row: 1; width: 118px; height: calc(var(--hdr-row1) + 4px); margin-bottom: -4px; padding: 8px 10px; gap: 5px; }
     .pt-logo__word { font-size: 1.6rem; }
     .pt-logo__desc { font-size: .59rem; }
