@@ -212,7 +212,7 @@ final class HeaderController
     {
         $in = \App\Core\Input::post();
         $out = [
-            'logo_mode' => $in->oneOf('portal_logo_mode', HeaderConfig::PORTAL_LOGO_MODES, 'text'),
+            'logo_mode' => $in->oneOf('portal_logo_mode', HeaderConfig::PORTAL_LOGO_MODES, 'auto'),
             'nav' => $in->oneOf('portal_nav', array_keys(HeaderConfig::PORTAL_NAV), 'rubrics'),
             'weather_city' => $in->oneOf('portal_weather_city', array_keys(\App\Core\Weather::CITIES), \App\Core\Weather::DEFAULT_CITY),
             'date_format' => $in->oneOf('portal_date_format', array_keys(HeaderConfig::PORTAL_DATE_FORMATS), 'short'),

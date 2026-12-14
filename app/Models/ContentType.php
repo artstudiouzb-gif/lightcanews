@@ -13,7 +13,7 @@ use App\Core\Icon;
  */
 final class ContentType
 {
-    public const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'image', 'file', 'relation'];
+    public const FIELD_TYPES = ['text', 'textarea', 'number', 'date', 'image', 'file', 'url', 'relation'];
 
     /** @return array<int, array<string, mixed>> */
     public static function all(): array

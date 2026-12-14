@@ -52,6 +52,9 @@ final class ContentFields
             case 'number':
                 $html .= '<input type="number" step="any" id="' . $id . '" name="' . $name . '" value="' . $v . '"' . $required . '>';
                 break;
+            case 'url':
+                $html .= '<input type="url" inputmode="url" placeholder="https://" id="' . $id . '" name="' . $name . '" value="' . $v . '"' . $required . '>';
+                break;
             case 'date':
                 $html .= '<input type="date" id="' . $id . '" name="' . $name . '" value="' . $v . '"' . $required . '>';
                 break;
@@ -113,6 +116,13 @@ final class ContentFields
                     true,
                     '(max-width: 800px) 100vw, 800px'
                 );
+            case 'url':
+                $href = self::normalizeUrl($scalar);
+                if ($href === null) {
+                    return '';
+                }
+                return '<a href="' . htmlspecialchars($href, ENT_QUOTES) . '" target="_blank" rel="noopener">'
+                    . htmlspecialchars(self::urlLabel($href), ENT_QUOTES) . '</a>';
             case 'file':
                 $href = htmlspecialchars($scalar, ENT_QUOTES);
                 return '<a href="' . $href . '" target="_blank" rel="noopener" download>' . htmlspecialchars((string) $field['label'], ENT_QUOTES) . '</a>';
@@ -203,9 +213,50 @@ final class ContentFields
                 continue;
             }
 
+            if ($type === 'url' && $value !== '') {
+                $url = self::normalizeUrl($value);
+                if ($url === null) {
+                    $errors[$fname] = 'Поле «' . $field['label'] . '» должно быть адресом сайта (https://…).';
+                    continue;
+                }
+                $value = $url;
+            }
+
             $values[$fname] = $value;
         }
 
         return [$values, $errors];
+    }
+
+    /**
+     * Адрес внешнего сайта: только http(s) с хостом. Набранное без схемы
+     * («expo.uz») получает https:// — так адрес пишут в документах.
+     * Чужая схема (javascript:, data:) и мусор — null.
+     */
+    public static function normalizeUrl(string $value): ?string
+    {
+        $value = trim($value);
+        if ($value === '' || preg_match('/[\s\x00-\x1F\x7F\\\\]/u', $value) === 1) {
+            return null;
+        }
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $value) !== 1) {
+            $value = 'https://' . ltrim($value, '/');
+        }
+        $parts = parse_url($value);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host = (string) ($parts['host'] ?? '');
+        if (!in_array($scheme, ['http', 'https'], true) || $host === '' || !str_contains($host, '.')) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /** Подпись ссылки: хост и путь без схемы и «www.». */
+    public static function urlLabel(string $url): string
+    {
+        $label = (string) preg_replace('#^https?://(www\.)?#i', '', $url);
+
+        return rtrim($label, '/');
     }
 }

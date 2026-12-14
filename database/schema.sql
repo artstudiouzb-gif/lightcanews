@@ -896,7 +896,7 @@ CREATE TABLE IF NOT EXISTS content_type_fields (
     type_id     INT UNSIGNED NOT NULL,
     name        VARCHAR(60)  NOT NULL,
     label       VARCHAR(190) NOT NULL,
-    field_type  ENUM('text','textarea','number','date','image','file','relation') NOT NULL DEFAULT 'text',
+    field_type  ENUM('text','textarea','number','date','image','file','url','relation') NOT NULL DEFAULT 'text',
     required    TINYINT(1)   NOT NULL DEFAULT 0,
     sort_order  INT          NOT NULL DEFAULT 0,
     options     LONGTEXT     NULL,
@@ -991,6 +991,13 @@ SELECT t.id, 'event_end_date', 'Дата окончания', 'date', 0, 0, NOW(
 FROM content_types t
 WHERE t.slug = 'meropriyatiya'
   AND NOT EXISTS (SELECT 1 FROM content_type_fields x WHERE x.type_id = t.id AND x.name = 'event_end_date');
+
+-- Сайт мероприятия (тип поля «Ссылка»).
+INSERT INTO content_type_fields (type_id, name, label, field_type, required, sort_order, created_at)
+SELECT t.id, 'website', 'Сайт мероприятия', 'url', 0, 2, NOW()
+FROM content_types t
+WHERE t.slug = 'meropriyatiya'
+  AND NOT EXISTS (SELECT 1 FROM content_type_fields x WHERE x.type_id = t.id AND x.name = 'website');
 
 -- ---------------------------------------------------------------------------
 -- Стартовая главная страница (hero + быстрые ссылки + последние новости)
@@ -1279,7 +1286,8 @@ INSERT INTO migrations (filename) VALUES
     ('2026_11_15_portal_prototype_fields.sql'),
     ('2026_12_12_event_end_date.sql'),
     ('2026_12_13_research_catalog.sql'),
-    ('2026_12_14_menu_news_category.sql')
+    ('2026_12_14_menu_news_category.sql'),
+    ('2026_12_14_event_website.sql')
 ON DUPLICATE KEY UPDATE filename = filename;
 
 CREATE TABLE IF NOT EXISTS search_log (
