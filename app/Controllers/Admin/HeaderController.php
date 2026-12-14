@@ -138,6 +138,7 @@ final class HeaderController
             'variant' => $_POST['header_variant'] ?? 'portal',
             'portal' => [
                 'tagline' => (string) ($_POST['portal_tagline'] ?? ''),
+                'tagline_by_lang' => is_array($_POST['portal_tagline_lang'] ?? null) ? $_POST['portal_tagline_lang'] : [],
                 'live_text' => (string) ($_POST['portal_live_text'] ?? ''),
                 'live_url' => (string) ($_POST['portal_live_url'] ?? ''),
             ] + $this->portalOptions(),
