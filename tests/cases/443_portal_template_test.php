@@ -433,6 +433,17 @@ test('Портал: шапка слушает конструктор шапки 
     $cfg['portal']['logo_mode'] = 'wordmark';
     \App\Core\HeaderConfig::save($cfg);
     assert_not_contains('pt-logo__img', portal_home_html($home), 'всегда текстом — по выбору');
+
+    // Подпись переводится: своя строка языка, без неё — подпись основного языка.
+    $cfg['portal']['tagline_by_lang'] = ['uz' => 'Ўзбекча имзо', 'xx-bad' => 'мусор'];
+    \App\Core\HeaderConfig::save($cfg);
+    $saved = \App\Core\HeaderConfig::get()['portal']['tagline_by_lang'];
+    assert_same('Ўзбекча имзо', $saved['uz'] ?? '', 'перевод подписи сохраняется');
+    assert_true(!isset($saved['xx-bad']), 'чужой код языка отбрасывается');
+    \App\Core\Locale::set('uz');
+    assert_contains('Ўзбекча имзо', portal_home_html($home), 'подпись на языке страницы');
+    \App\Core\Locale::set('ru');
+    assert_contains('Подпись под знаком', portal_home_html($home), 'основной язык — своя подпись');
     Setting::set('logo_url', '');
 });
 

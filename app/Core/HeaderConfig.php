@@ -479,6 +479,11 @@ final class HeaderConfig
         $liveUrl = trim((string) ($portal['live_url'] ?? ''));
         $result['portal'] = [
             'tagline' => mb_substr(trim(strip_tags((string) ($portal['tagline'] ?? ''))), 0, 120),
+            // Перевод подписи: язык → своя строка; пусто — подпись основного языка.
+            'tagline_by_lang' => array_map(
+                static fn (string $text): string => mb_substr(trim(strip_tags($text)), 0, 120),
+                self::normalizeLangMap($portal['tagline_by_lang'] ?? null)
+            ),
             'live_text' => mb_substr(trim(strip_tags((string) ($portal['live_text'] ?? ''))), 0, 24),
             'live_url' => $liveUrl !== '' && UrlGuard::isSafeLink($liveUrl) ? mb_substr($liveUrl, 0, 500) : '',
             'logo_mode' => in_array($portal['logo_mode'] ?? '', self::PORTAL_LOGO_MODES, true) ? (string) $portal['logo_mode'] : 'auto',
