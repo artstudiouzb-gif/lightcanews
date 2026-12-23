@@ -15,14 +15,14 @@
     "test:visual": "playwright test --grep @visual"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.13.0",
-    "@melloware/coloris": "0.25.0",
-    "@playwright/test": "1.63.0",
-    "@tabler/icons-sprite": "3.46.0",
-    "axe-core": "^4.13.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@melloware/coloris": "0.26.0",
+    "@playwright/test": "1.66.1",
+    "@tabler/icons-sprite": "3.61.0",
+    "axe-core": "^4.14.1",
     "clean-css": "5.3.3",
-    "subset-font": "^2.7.0",
-    "terser": "5.51.2",
-    "web-vitals": "^6.1.0"
+    "subset-font": "^2.10.0",
+    "terser": "5.51.4",
+    "web-vitals": "^6.2.3"
   }
 }
