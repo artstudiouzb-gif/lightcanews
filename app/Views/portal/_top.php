@@ -246,13 +246,15 @@ $pageCssUrls = \App\Core\CustomAssetHelper::resolveCssUrls((string) $page['custo
 <header class="pt-mast">
     <div class="pt-mast__hem" aria-hidden="true"></div>
     <div class="pt-wrap pt-mast__row">
-        <a class="pt-logo" href="<?= htmlspecialchars($homeUrl, ENT_QUOTES) ?>" aria-label="<?= htmlspecialchars($siteName . ' — ' . t('на главную'), ENT_QUOTES) ?>">
+        <a class="pt-logo" href="<?= htmlspecialchars($homeUrl, ENT_QUOTES) ?>">
             <?php if ($hdrLogo !== ''): ?>
                 <img class="pt-logo__img" src="<?= htmlspecialchars($hdrLogo, ENT_QUOTES) ?>" alt="<?= htmlspecialchars($siteName, ENT_QUOTES) ?>">
             <?php else: ?>
                 <span class="pt-logo__word"><?= htmlspecialchars($wordmark, ENT_QUOTES) ?></span>
             <?php endif; ?>
             <span class="pt-logo__desc"><?= htmlspecialchars($tagline, ENT_QUOTES) ?></span>
+            <?php /* Имя ссылки — видимый текст плюс дополнение для диктора: aria-label расходился с подписью (WCAG 2.5.3). */ ?>
+            <span class="pt-visually-hidden"> — <?= htmlspecialchars(t('на главную'), ENT_QUOTES) ?></span>
         </a>
         <div class="pt-mast__bar">
             <nav class="pt-nav" aria-label="<?= htmlspecialchars($hdrNavMode === 'rubrics' ? t('Рубрики') : t('Меню'), ENT_QUOTES) ?>">
@@ -290,7 +292,7 @@ $pageCssUrls = \App\Core\CustomAssetHelper::resolveCssUrls((string) $page['custo
                 <?php endif; ?>
                 <?php if ($hdrShow('show_lang') && count($langLinks) > 1): ?>
                 <details class="pt-lang">
-                    <summary class="pt-btn" aria-label="<?= htmlspecialchars(t('Язык'), ENT_QUOTES) ?>"><span data-no-translit><?= htmlspecialchars($currentLangLabel, ENT_QUOTES) ?></span><svg class="pt-btn__chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></summary>
+                    <summary class="pt-btn"><span class="pt-visually-hidden"><?= htmlspecialchars(t('Язык'), ENT_QUOTES) ?>: </span><span data-no-translit><?= htmlspecialchars($currentLangLabel, ENT_QUOTES) ?></span><svg class="pt-btn__chev" viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5"/></svg></summary>
                     <ul class="pt-lang__menu">
                         <?php foreach ($langLinks as $langLink): ?>
                             <li><a href="<?= htmlspecialchars($langLink['url'], ENT_QUOTES) ?>" hreflang="<?= htmlspecialchars($langLink['code'], ENT_QUOTES) ?>"<?= $langLink['current'] ? ' aria-current="true"' : '' ?> data-no-translit><?= htmlspecialchars($langLink['label'], ENT_QUOTES) ?></a></li>
