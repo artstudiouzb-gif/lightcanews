@@ -3,6 +3,15 @@
 declare(strict_types=1);
 
 test('503 fail-safe remains standalone, responsive and actionable', function (): void {
+    // CSS отдаётся с Cache-Control: immutable на год. Адрес без отпечатка
+    // оставлял страницу ошибки со старым (или пустым) файлом из кеша CDN.
+    foreach (['403', '404', '500', '503'] as $code) {
+        assert_true(
+            preg_match('~/assets/css/system\.css\?v=[0-9a-f]{8}"~', render_view('app/Views/errors/' . $code . '.php', [])) === 1,
+            $code . ': стили страницы ошибки подключены с версией'
+        );
+    }
+
     $html = (string) file_get_contents(APP_ROOT . '/app/Views/errors/503.php');
     $css = (string) file_get_contents(APP_ROOT . '/public/assets/css/system.css');
 
