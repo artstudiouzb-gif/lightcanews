@@ -394,6 +394,10 @@ test('Портал: шапка слушает конструктор шапки 
     $html = portal_home_html($home);
     assert_contains('class="pt-countries"', $html, 'по умолчанию полоса стран есть');
     assert_contains('data-pt-search aria-label', $html);
+    // WCAG 2.5.3: имя логотипа и меню языков содержит видимый текст — оно и есть текст.
+    assert_true(preg_match('/<a class="pt-logo"[^>]*aria-label/', $html) === 0, 'имя логотипа не подменяет подпись');
+    assert_contains('на главную</span>', $html, 'диктор слышит, куда ведёт логотип');
+    assert_true(preg_match('/<summary class="pt-btn"[^>]*aria-label/', $html) === 0, 'имя меню языков содержит видимый код');
     assert_not_contains('pt-btn--live', $html, 'без ссылки кнопки «Онлайн» нет');
 
     $cfg = \App\Core\HeaderConfig::get();
