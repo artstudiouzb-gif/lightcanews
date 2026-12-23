@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>403 — Доступ запрещён</title>
-<link rel="stylesheet" href="/assets/css/system.css">
+<link rel="stylesheet" href="<?= htmlspecialchars(\App\Core\Asset::url('/assets/css/system.css'), ENT_QUOTES) ?>">
 </head>
 <body class="system-error system-error--403">
 <h1>403</h1>

@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#173a63">
 <title>503 — <?= htmlspecialchars(t('Сервис временно недоступен'), ENT_QUOTES) ?></title>
-<link rel="stylesheet" href="/assets/css/system.css">
+<link rel="stylesheet" href="<?= htmlspecialchars(\App\Core\Asset::url('/assets/css/system.css'), ENT_QUOTES) ?>">
 </head>
 <body class="system-error system-error--503">
 <main>
