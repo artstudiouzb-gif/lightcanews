@@ -54,7 +54,7 @@ final class WafGuard
 
         http_response_code(403);
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!DOCTYPE html><html><head><title>403 Access Denied</title><link rel="stylesheet" href="/assets/css/system.css"></head><body class="waf-error"><div class="waf-error__box"><h1>403 Forbidden</h1><p>Запрос заблокирован WAF-системой безопасности.</p><p class="waf-error__ip">IP: ' . htmlspecialchars($ip, ENT_QUOTES) . '</p></div></body></html>';
+        echo '<!DOCTYPE html><html><head><title>403 Access Denied</title><link rel="stylesheet" href="' . htmlspecialchars(Asset::url('/assets/css/system.css'), ENT_QUOTES) . '"></head><body class="waf-error"><div class="waf-error__box"><h1>403 Forbidden</h1><p>Запрос заблокирован WAF-системой безопасности.</p><p class="waf-error__ip">IP: ' . htmlspecialchars($ip, ENT_QUOTES) . '</p></div></body></html>';
         exit;
     }
 }

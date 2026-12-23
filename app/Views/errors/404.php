@@ -86,7 +86,7 @@ $e = static fn ($s): string => htmlspecialchars((string) $s, ENT_QUOTES);
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
 <title>404 — <?= $e($title) ?></title>
-<link rel="stylesheet" href="/assets/css/system.css">
+<link rel="stylesheet" href="<?= htmlspecialchars(\App\Core\Asset::url('/assets/css/system.css'), ENT_QUOTES) ?>">
 </head>
 <body class="system-error system-error--404">
 <div class="wrap">

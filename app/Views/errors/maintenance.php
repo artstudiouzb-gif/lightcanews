@@ -17,7 +17,7 @@ $errorLang = \App\Core\Locale::current();
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <?= \App\Core\Icon::browserConfigHtml() ?>
 <title><?= htmlspecialchars($siteName, ENT_QUOTES) ?> — <?= htmlspecialchars(t('Техническое обслуживание'), ENT_QUOTES) ?></title>
-<link rel="stylesheet" href="/assets/css/system.css">
+<link rel="stylesheet" href="<?= htmlspecialchars(\App\Core\Asset::url('/assets/css/system.css'), ENT_QUOTES) ?>">
 </head>
 <body class="system-error system-error--maintenance">
 <div class="icon"><?= \App\Core\Icon::render('tool', 64) ?></div>
